@@ -15,11 +15,14 @@ silicon, and come back up to logic gates and netlists.
 | [05 The sky130 PDK](05-sky130-pdk.md) | What is a PDK, and what does each layer in `puzzle.gds` mean? |
 | [06 Library design and minimality](06-library-design-and-minimality.md) | How is a cell set chosen, and what can be proven about it? |
 | [07 Netlist recovery](07-netlist-recovery.md) | How do you turn the GDS back into a netlist? |
+| [08 Memory](08-memory.md) | How do flip-flops, SRAM, DRAM and caches differ? |
 
 ```
  01 file format --> 02 transistors --> 03 CMOS gates --> 04 cells --> 05 PDK layers
                                                             |
                                          06 why these cells  +--> 07 GDS -> netlist
+                                                            |
+                                                            +--> 08 memory
 ```
 
 ## Related files
