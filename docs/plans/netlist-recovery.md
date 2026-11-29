@@ -31,8 +31,8 @@ method.
 
 | Step | Output | Done when | Status |
 |---|---|---|---|
-| 1 Extractor, tested on the warm-up | `tools/extract_netlist.py` | the extracted warm-up netlist is proven equivalent to `00_source.v` (`tools/equiv_warmup.sh`), and its nets are identical to the DEF `NETS` | done: proven; 84 of 84 nets identical |
-| 2 Puzzle netlist | `puzzle_netlist.v` | each net has one driver (or is an input port), and a simulation with the inputs of `example_inputs.vcd` gives its `O` and `success` at every time step | |
+| 1 Extractor, tested on the warm-up | `tools/extract_netlist.py`, `netlists/warmup.v`, `netlists/puzzle.v` | the extracted warm-up netlist is proven equivalent to `00_source.v` (`tools/equiv_warmup.sh`), and its nets are identical to the DEF `NETS` | done: proven; 84 of 84 nets identical |
+| 2 Puzzle netlist checked | a simulation script; `netlists/puzzle.v` trusted | each net has one driver (or is an input port), and a simulation with the inputs of `example_inputs.vcd` gives its `O` and `success` at every time step | |
 | 3 Structure | a doc with the block diagram | each region in `layout.png` is mapped to its cells and registers | |
 | 4 Solve | an input sequence | a simulation shows `success` = 1 | |
 | 5 Answer | the values on `O[7:0]` | from a simulation of the full design | |

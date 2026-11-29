@@ -58,12 +58,16 @@ repository root, after `synth_warmup.sh` has downloaded the Liberty file:
 ```bash
 lib=tools/sky130_fd_sc_hd__tt_025C_1v80.lib
 # Warm-up: extract, compare with the DEF, and prove it equivalent to the source.
-python tools/extract_netlist.py warmup/04_final.gds $lib tools/build/warmup_extracted.v \
+python tools/extract_netlist.py warmup/04_final.gds $lib netlists/warmup.v \
     --def warmup/03_post_place_and_route.def
-tools/equiv_warmup.sh tools/build/warmup_extracted.v
+tools/equiv_warmup.sh netlists/warmup.v
 # Puzzle:
-python tools/extract_netlist.py puzzle.gds $lib tools/build/puzzle_extracted.v
+python tools/extract_netlist.py puzzle.gds $lib netlists/puzzle.v
 ```
+
+The two netlists are committed in `netlists/`. Rerun these commands after
+each change to the extractor, and commit the result with the change. The
+output is deterministic, so the diff shows only real changes.
 
 The script prints a summary: instance and net counts, nets with no cell
 pins, driven nets with no load, and nets with loads but no driver.
