@@ -3,6 +3,22 @@
 Synthesis turns RTL into a **netlist of library cells**. Here the tool is
 Yosys, with ABC for the logic mapping, and the library is sky130 `hd`.
 
+## The tools and the library
+
+- **Yosys** reads the Verilog, finds the operations and the flip-flops, and
+  runs the steps below.
+- **ABC** is a separate open-source logic synthesis program from the
+  Berkeley Logic Synthesis and Verification group. Yosys includes a copy
+  (`yosys-abc`) and calls it for one job: to change the generic logic
+  gates into real library cells. ABC handles only the combinational logic.
+  Yosys maps the flip-flops itself.
+- **`sky130_fd_sc_hd`** is the library: the `sky130` process, `fd` supplied
+  by the foundry, `sc` standard cells, `hd` high density (small cells). The
+  sky130 PDK has other libraries for the same process, for example `hs`
+  (high speed) and `lp` (low power). `hd` is the usual default in OpenLane,
+  and `puzzle.gds` uses it too. Synthesis knows the library only from its
+  Liberty file ([01](01-pdk-inputs.md)).
+
 The warm-up files do not include the raw output of synthesis (see
 [04](04-netlists.md)), so we run it ourselves:
 
@@ -73,9 +89,32 @@ warm-up netlist has 16 `mux2` cells.
 
 ### Stage 4: map the logic (`abc`)
 
-ABC covers the generic gates with Liberty cells. It reads each cell's
-`function` from the Liberty file, finds sets of cells that compute the same
-logic, and picks a low-cost cover. The default cost is area. Some results:
+ABC works in three steps:
+
+1. **Convert.** It rewrites the logic as an **AIG** (And-Inverter Graph):
+   only 2-input AND gates and inverters. Any logic function can be made
+   this way, so every design has the same simple form.
+2. **Optimise.** It replaces parts of the graph with smaller equivalent
+   parts, and it makes long chains of gates shorter.
+3. **Map.** It reads each cell's `function`, area and delay from the
+   Liberty file. Then it covers the graph with cells: it finds pieces of
+   the graph that compute the same function as a cell, and it picks the
+   set of cells with the lowest total cost. Our run uses area as the cost.
+
+```
+ carry = ab + ac + bc, as an AIG          covered by one Liberty cell
+
+ a --+--[AND]--+                          a --+
+ b --+          +--[OR]--+                     |
+ a --+--[AND]--+          +--[OR]--> carry b --+--[maj3]--> carry
+ c --+                    |                    |
+ b --+--[AND]-------------+               c --+
+ c --+
+ (in a real AIG, each OR is an AND with inverted inputs and output)
+```
+
+The Verilog never names a cell. ABC finds them in the Liberty file. Some
+results:
 
 ```verilog
 sky130_fd_sc_hd__dfrtp_1 _67_ (.CLK(clk), .D(_11_), .Q(a_reg[0]), .RESET_B(rst_n));
