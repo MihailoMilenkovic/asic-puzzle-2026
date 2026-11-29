@@ -8,6 +8,7 @@ record layer. Each line has a comment that explains it.
 | `gds.ksy` | The format description. |
 | `compile.js` | Compiles `gds.ksy` to `gds.py`. The npm compiler has no CLI. |
 | `dump.py` | Prints the records of a `.gds` file with `gds.py`. |
+| `fetch_pdk.sh` | Downloads the sky130 `hd` Liberty file and library GDS from a pinned commit, and checks their SHA-256. |
 | `synth_warmup.sh` | Synthesises `warmup/00_source.v` to sky130 cells with Yosys. |
 | `equiv_warmup.sh` | Proves that a warm-up netlist is equivalent to `warmup/00_source.v`. |
 | `extract_netlist.py` | Extracts a gate-level Verilog netlist from a sky130 GDS file with KLayout. |
@@ -43,8 +44,9 @@ tools/equiv_warmup.sh tools/build/warmup_synth.v
 tools/equiv_warmup.sh warmup/01_netlist.v
 ```
 
-`synth_warmup.sh` downloads the sky130 `hd` Liberty file (12.8 MB) on its
-first run and checks its SHA-256. Yosys runs as `yowasp-yosys` (Yosys
+`synth_warmup.sh` runs `fetch_pdk.sh`, which downloads the sky130 `hd`
+Liberty file (12.8 MB) and library GDS (4.2 MB) on the first run and checks
+their SHA-256. Yosys runs as `yowasp-yosys` (Yosys
 compiled to WebAssembly). It can only open files under the current
 directory, so the scripts change to the repository root, and their file
 arguments must be inside the repository. Set `YOSYS=yosys` to use a native
@@ -53,21 +55,25 @@ Yosys instead.
 ## Netlist extraction
 
 `docs/07-netlist-recovery.md` explains the method. In the conda env, from the
-repository root, after `synth_warmup.sh` has downloaded the Liberty file:
+repository root:
 
 ```bash
-lib=tools/sky130_fd_sc_hd__tt_025C_1v80.lib
+tools/fetch_pdk.sh
+pdk="tools/sky130_fd_sc_hd__tt_025C_1v80.lib tools/sky130_fd_sc_hd.gds"  # two arguments
 # Warm-up: extract, compare with the DEF, and prove it equivalent to the source.
-python tools/extract_netlist.py warmup/04_final.gds $lib netlists/warmup.v \
+python tools/extract_netlist.py warmup/04_final.gds $pdk netlists/warmup.v \
     --def warmup/03_post_place_and_route.def
 tools/equiv_warmup.sh netlists/warmup.v
 # Puzzle:
-python tools/extract_netlist.py puzzle.gds $lib netlists/puzzle.v
+python tools/extract_netlist.py puzzle.gds $pdk netlists/puzzle.v
 ```
 
 The two netlists are committed in `netlists/`. Rerun these commands after
 each change to the extractor, and commit the result with the change. The
 output is deterministic, so the diff shows only real changes.
 
-The script prints a summary: instance and net counts, nets with no cell
-pins, driven nets with no load, and nets with loads but no driver.
+The script first compares each cell in the GDS with the library cell of the
+same name, and stops if a difference could change the circuit. Then it
+prints a summary: instance and net counts, the cell check results, nets
+with no cell pins, driven nets with no load, and nets with loads but no
+driver.

@@ -54,9 +54,10 @@ its ports (`I`, `O[0]`-`O[7]`, `clk`, `enable`, `rst_n`, `success`, `VPWR`,
 `VGND`).
 
 So the library gives each cell's function, from its Verilog model, and no
-transistor analysis is needed. Compare each cell's shapes with the library's
-GDS for that cell, to confirm that no cell was changed under its library
-name. Only a cell that does not match needs transistor-level analysis.
+transistor analysis is needed, if each cell's shapes match the library's GDS
+for that cell. `tools/extract_netlist.py` checks this for every cell (see
+below). Only a cell that does not match would need transistor-level
+analysis.
 
 ## Tools
 
@@ -158,8 +159,47 @@ Things that the extraction found:
   200/0, in two widths, 1.38 um and 4.14 um (three times wider). They do not
   touch the circuit.
 
-Not checked yet: that each cell's shapes are the same as in the library GDS.
-The plan ([plans/netlist-recovery.md](plans/netlist-recovery.md)) lists it.
+### Checking the cells against the library
+
+The netlist names each instance by its cell type, and later steps use that
+name to know what the cell computes. The name is safe to use only if the
+shapes inside the cell really are that library cell. So before it extracts
+anything, the script compares each cell in the GDS with the cell of the same
+name in the official library GDS (`tools/fetch_pdk.sh` downloads it):
+
+1. **XOR, layer by layer.** On each layer, the XOR of the two cells is the
+   area that is in one cell but not in the other. Empty on every layer, and
+   the same labels at the same positions: the cell is an identical copy.
+2. **If they differ, prove that the circuit is the same.** The difference is
+   accepted only if:
+   - no transistor layer differs (diffusion, tap, nwell, the implants), and
+     no difference touches diffusion, so every transistor is unchanged;
+   - the cell, extracted on its own with the same rules, has the same nets,
+     and each net has the same label and drives the same number of
+     transistor gates.
+
+   Otherwise the script stops.
+
+| | Identical | Different shapes, same circuit |
+|---|---:|---:|
+| Warm-up | 18 of 18 | 0 |
+| Puzzle | 66 of 69 | 3 |
+
+The three puzzle cells have small edits, the kind that fix design-rule
+violations. The library file and the official repository agree with each
+other, so the puzzle was made with a different library version:
+
+| Cell | Difference |
+|---|---|
+| `o211a_2` | one poly pad 10 nm to the right, one licon contact 10 nm to the left |
+| `and4b_2` | one extra 40 x 160 nm piece of poly |
+| `conb_1` | two extra npc rectangles; npc ("nitride poly cut") is a processing marker, not a conductor |
+
+The check does fail when it should. Three changed copies of `nand2_2` were
+each rejected: a deleted diffusion shape ("transistor layers differ"), a
+moved label ("labels differ"), and an li1 bridge between inputs `A` and `B`
+("nets differ"). The bridge touches no transistor, so only the net
+comparison can find it.
 
 ## Research on hardware reverse engineering
 

@@ -1,11 +1,18 @@
 """Extract a gate-level Verilog netlist from a sky130_fd_sc_hd GDS file.
 
-Usage: python extract_netlist.py <file.gds> <cells.lib> <out.v> [--def <file.def>]
+Usage: python extract_netlist.py <file.gds> <cells.lib> <cells.gds> <out.v>
+                                 [--def <file.def>]
 
 The standard cells keep their names and pin labels in the GDS, so the
 extractor does not look at transistors. It extracts only the wiring between
 the cells, and keeps each cell as a black box whose pins are its labels.
 The Liberty file gives the pin directions, which the GDS does not record.
+
+A cell's name is used only after its shapes are checked: each cell in the
+GDS is compared, shape by shape, with the cell of the same name in the
+official library GDS (<cells.gds>, from tools/fetch_pdk.sh). A cell that
+differs is accepted only if the difference cannot change its circuit;
+otherwise the script stops.
 
 With --def, the script also checks that every signal net connects the same
 instance pins as in the DEF (warm-up only; instances are matched by position).
@@ -15,6 +22,8 @@ How the script works
 
     file.gds --(1) read--> db.Layout: cells, instances, shapes, labels
                                 |
+                          (1b) check_cells()   each cell vs the library cell of
+                                |              the same name (XOR of shapes)
                           (2) extract()        KLayout joins touching shapes into
                                 |              nets, cell by cell
                                 v
@@ -29,7 +38,7 @@ How the script works
                           (6) compare_def()    optional: check against the DEF
 
 Read the functions in this order: extract, collect, check_supplies,
-check_drivers, write_verilog. read_liberty and compare_def are text parsers.
+check_drivers, write_verilog, then check_cells. read_liberty and compare_def are text parsers.
 
 KLayout words used below
 ------------------------
@@ -51,6 +60,7 @@ KLayout words used below
 
 import argparse
 import collections
+import enum
 import re
 import sys
 from typing import NamedTuple
@@ -90,6 +100,11 @@ DRAWING, LABEL, CUT = 20, 5, 44
 POLY = (66, 20)
 POLY_SHORT = (66, 15)
 LICON = (66, 44)
+# The layers that make the transistors: diffusion, tap, nwell, and the
+# implants that set n or p type and the threshold voltage. A gate is where
+# poly crosses diffusion.
+DIFF = (65, 20)
+DEVICE_LAYERS = [DIFF, (65, 44), (64, 20), (93, 44), (94, 20), (78, 44)]
 # Cell names. Library cells start with CELL_PREFIX. The VIA_* cells contain
 # only via stacks: the place & route tool made them to reuse one stack many
 # times. They are wiring, not logic.
@@ -181,17 +196,12 @@ def read_liberty(path: str) -> dict[str, CellInfo]:
 # ---------------------------------------------------------------------------
 
 
-def extract(layout: db.Layout) -> tuple[db.LayoutToNetlist, db.Circuit]:
-    """Extract the wiring and return the extractor and the top circuit."""
-    top = layout.top_cell()
+def connect_layers(l2n: db.LayoutToNetlist, layout: db.Layout) -> db.Region:
+    """Tell the extractor which layers conduct and which layers touch.
 
-    # The extractor reads shapes through a RecursiveShapeIterator that starts
-    # at the top cell, so it sees the whole hierarchy. Because it is made
-    # from an iterator, it works in "deep" (hierarchical) mode: it extracts
-    # each cell once, not each placed copy. The empty list means "no layers
-    # yet"; make_layer() below selects them.
-    l2n = db.LayoutToNetlist(db.RecursiveShapeIterator(layout, top, []))
-
+    These are the "rules" of extraction. Used for the whole chip in extract(),
+    and for single cells in cell_signature(). Returns the poly layer.
+    """
     # make_layer(layer index, name) returns a Region with all shapes of that
     # GDS layer, in every cell. The name is only for KLayout's own reports.
     metals = [l2n.make_layer(layout.layer(gds, DRAWING), name) for name, gds in METALS]
@@ -228,6 +238,22 @@ def extract(layout: db.Layout) -> tuple[db.LayoutToNetlist, db.Circuit]:
         cut = l2n.make_layer(layout.layer(gds, CUT), f"{name}_cut")
         l2n.connect(metal, cut)
         l2n.connect(cut, above)
+
+    return poly
+
+
+def extract(layout: db.Layout) -> tuple[db.LayoutToNetlist, db.Circuit]:
+    """Extract the wiring and return the extractor and the top circuit."""
+    top = layout.top_cell()
+
+    # The extractor reads shapes through a RecursiveShapeIterator that starts
+    # at the top cell, so it sees the whole hierarchy. Because it is made
+    # from an iterator, it works in "deep" (hierarchical) mode: it extracts
+    # each cell once, not each placed copy. The empty list means "no layers
+    # yet"; make_layer() below selects them.
+    l2n = db.LayoutToNetlist(db.RecursiveShapeIterator(layout, top, []))
+
+    connect_layers(l2n, layout)
 
     # Do the work. KLayout goes through the cells from the bottom of the
     # hierarchy up. For each cell it makes a Circuit with that cell's nets.
@@ -492,6 +518,129 @@ def write_verilog(
 
 
 # ---------------------------------------------------------------------------
+# Step 1b: check each cell's shapes against the library
+# ---------------------------------------------------------------------------
+# The extractor uses a cell's name to know what the cell computes. That is
+# only safe if the shapes inside the cell are really that library cell. So
+# each cell in the GDS is compared with the cell of the same name in the
+# official library GDS, layer by layer. "a ^ b" (XOR) on two Regions is the
+# area that is in exactly one of them: empty means identical shapes.
+#
+# puzzle.gds was made with a slightly different library version, so a few
+# cells differ by small edits (a poly pad moved by 10 nm, a marker added). A
+# difference is accepted only if it cannot change the circuit:
+#   - no difference on a transistor layer (DEVICE_LAYERS), and none that
+#     touches diffusion, so every transistor is unchanged;
+#   - the same labels at the same positions;
+#   - the same nets: each net of the cell has the same label and drives the
+#     same number of transistor gates in both versions.
+
+
+class CellMatch(enum.StrEnum):
+    IDENTICAL = "identical"
+    SAME_CIRCUIT = "different shapes, same circuit"
+
+
+class CellCheck(NamedTuple):
+    cell: str
+    match: CellMatch
+    differences: list[str]  # "layer/datatype: area in nm^2", one per layer
+
+
+def region(layout: db.Layout, cell: db.Cell, key: tuple[int, int]) -> db.Region:
+    """All polygons of one GDS layer in a cell (an empty Region if the file
+    does not have that layer)."""
+    index = layout.find_layer(*key)
+    if index is None:
+        return db.Region()
+    return db.Region(cell.begin_shapes_rec(index))
+
+
+def layer_keys(layout: db.Layout, cell: db.Cell) -> set[tuple[int, int]]:
+    """The (layer, datatype) pairs on which the cell has polygons."""
+    keys = set()
+    for index in layout.layer_indexes():
+        info = layout.get_info(index)
+        if not db.Region(cell.begin_shapes_rec(index)).is_empty():
+            keys.add((info.layer, info.datatype))
+    return keys
+
+
+def labels(layout: db.Layout, cell: db.Cell) -> set[tuple[int, int, str, int, int]]:
+    """Each label of the cell: (layer, datatype, text, x, y)."""
+    found = set()
+    for index in layout.layer_indexes():
+        info = layout.get_info(index)
+        shapes = cell.begin_shapes_rec(index)
+        while not shapes.at_end():
+            shape = shapes.shape()
+            if shape.is_text():
+                text = shape.text.transformed(shapes.trans())
+                found.add((info.layer, info.datatype, text.string, text.x, text.y))
+            shapes.next()
+    return found
+
+
+def cell_signature(layout: db.Layout, cell: db.Cell) -> list[tuple[str, int]]:
+    """Extract one cell on its own, with the same rules as the whole chip, and
+    return each net's label and the number of transistor gates on it.
+
+    A gate is a separate area where the net's poly crosses diffusion. Counting
+    gates, not shapes, ignores how the shapes happen to be split.
+    """
+    l2n = db.LayoutToNetlist(db.RecursiveShapeIterator(layout, cell, []))
+    poly = connect_layers(l2n, layout)
+    l2n.extract_netlist()
+    diffusion = region(layout, cell, DIFF)
+    circuit = l2n.netlist().circuit_by_name(cell.name)
+    return sorted(
+        (net.name, (l2n.shapes_of_net(net, poly, True) & diffusion).merged().count())
+        for net in circuit.each_net()
+    )
+
+
+def check_cell(layout: db.Layout, cell: db.Cell, library: db.Layout) -> CellCheck:
+    """Compare one cell with the library cell of the same name. Raise if the
+    difference could change the circuit."""
+    if not library.has_cell(cell.name):
+        raise ValueError(f"{cell.name} is not in the library GDS")
+    ref = library.cell(cell.name)
+    if labels(layout, cell) != labels(library, ref):
+        raise ValueError(f"{cell.name}: the labels differ from the library cell")
+
+    xor = {}
+    for key in sorted(layer_keys(layout, cell) | layer_keys(library, ref)):
+        difference = region(layout, cell, key) ^ region(library, ref, key)
+        if not difference.is_empty():
+            xor[key] = difference
+    if not xor:
+        return CellCheck(cell.name, CellMatch.IDENTICAL, [])
+
+    found = [
+        f"{layer}/{datatype}: {r.area()} nm^2" for (layer, datatype), r in xor.items()
+    ]
+    if any(key in DEVICE_LAYERS for key in xor):
+        raise ValueError(f"{cell.name}: transistor layers differ: {found}")
+    everything = db.Region()
+    for difference in xor.values():
+        everything += difference
+    if not (everything & region(layout, cell, DIFF)).is_empty():
+        raise ValueError(f"{cell.name}: a difference touches diffusion: {found}")
+    if cell_signature(layout, cell) != cell_signature(library, ref):
+        raise ValueError(f"{cell.name}: the nets differ from the library cell: {found}")
+    return CellCheck(cell.name, CellMatch.SAME_CIRCUIT, found)
+
+
+def check_cells(layout: db.Layout, library: db.Layout) -> list[CellCheck]:
+    """Check every library cell that the GDS uses."""
+    return [
+        check_cell(layout, cell, library)
+        for cell in layout.each_cell()
+        if cell.name.startswith(CELL_PREFIX)
+    ]
+
+
+# ---------------------------------------------------------------------------
 # Step 6 (optional): compare with a DEF file
 # ---------------------------------------------------------------------------
 
@@ -556,6 +705,7 @@ def main() -> None:
     )
     parser.add_argument("gds")
     parser.add_argument("liberty")
+    parser.add_argument("cells_gds", help="the library GDS, from tools/fetch_pdk.sh")
     parser.add_argument("out")
     parser.add_argument(
         "--def", dest="def_file", help="DEF file to compare the nets with"
@@ -564,6 +714,9 @@ def main() -> None:
 
     layout = db.Layout()  # step 1: read the GDS file
     layout.read(args.gds)
+    library = db.Layout()
+    library.read(args.cells_gds)
+    checks = check_cells(layout, library)  # step 1b
     _, top = extract(layout)  # step 2
     instances, nets, dropped = collect(top, read_liberty(args.liberty), layout.dbu)
     signals = check_supplies(nets)  # step 4
@@ -575,6 +728,13 @@ def main() -> None:
     types = collections.Counter(i.cell.removeprefix(CELL_PREFIX) for i in instances)
     print(f"{args.out}: {len(instances)} instances, {len(signals)} signal nets")
     print(f"  cells: {dict(sorted(types.items()))}")
+    same = [c for c in checks if c.match is CellMatch.IDENTICAL]
+    print(f"  cell types identical to the library: {len(same)} of {len(checks)}")
+    for c in checks:
+        if c.match is CellMatch.SAME_CIRCUIT:
+            print(
+                f"    {c.cell.removeprefix(CELL_PREFIX)}: {c.match}; {', '.join(c.differences)}"
+            )
     print(f"  dropped pinless non-library cells: {dict(dropped) or 'none'}")
     print(f"  nets with no cell pins (not written): {floating}")
     unused = [

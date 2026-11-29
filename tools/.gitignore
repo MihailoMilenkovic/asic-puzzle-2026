@@ -3,6 +3,9 @@ gds.py
 node_modules/
 __pycache__/
 
-# Downloaded by synth_warmup.sh, and its outputs.
+# Downloaded by fetch_pdk.sh.
 sky130_fd_sc_hd__tt_025C_1v80.lib
+sky130_fd_sc_hd.gds
+
+# Script outputs.
 build/

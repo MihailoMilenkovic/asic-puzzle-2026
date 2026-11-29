@@ -6,7 +6,7 @@
 #   Exits 0 and prints "Induction step proven: SUCCESS!" on success.
 #   On failure, exits 1, and the log has the input sequence that makes the
 #   two designs differ.
-#   Run tools/synth_warmup.sh first: it downloads the Liberty file.
+#   Run tools/fetch_pdk.sh first: it downloads the Liberty file.
 #   Set YOSYS to use another Yosys binary. The default Yosys (yowasp-yosys)
 #   can only open files under the current directory, so the script runs from
 #   the repository root, and the netlist must be inside the repository.
