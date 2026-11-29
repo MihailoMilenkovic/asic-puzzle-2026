@@ -44,6 +44,11 @@ bits + 4 check bits is the size of a Hamming(11,7) error-correcting code.
 **Certainty.** The decoding to text: certain (every character is a common
 ASCII character). That the 4 extra bits are check bits: a hypothesis.
 
+**Later finding.** The input is an 11 x 11 Star Battle grid, not text
+([11-puzzle-structure.md](11-puzzle-structure.md)). The example inputs are
+ASCII drawn into the grid's rows: a message from the authors, but not a valid
+grid (a valid row has exactly 2 stars). The Hamming hypothesis was wrong.
+
 ## 2. Morse code below the die
 
 **Raw data.** `INTERNAL_3` and `INTERNAL_7` are single rectangles on layer
@@ -128,9 +133,16 @@ too, it is a signature, not a clue for this puzzle.
 
 ## Open questions
 
-- What do the 4 extra bits per character have to be?
-- Is the correct input a fixed text (a password), or any text that meets
-  rules? The flag logic in the netlist will tell (step 3 of
-  [plans/netlist-recovery.md](plans/netlist-recovery.md)).
-- Does the leap second give a number or a date that the input needs?
+Answered since:
+
+- **Text or rules?** Rules. The chip checks a Star Battle puzzle on an
+  11 x 11 grid ([11-puzzle-structure.md](11-puzzle-structure.md)); the
+  correct grid makes the chip print `(* TWO STARS *)`
+  ([12-solving-the-puzzle.md](12-solving-the-puzzle.md)).
+- **The 4 extra bits per character** are columns 7 to 10 of the grid, not
+  check bits.
+
+Still open:
+
+- Does the leap second mean anything beyond the star theme?
 - The Jane Street blog post that the README links to has not been read yet.

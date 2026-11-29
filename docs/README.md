@@ -19,6 +19,7 @@ silicon, and come back up to logic gates and netlists.
 | [09 Formal verification](09-formal-verification.md) | How far does SAT-based equivalence checking scale, what else can it do, and can it check a compiler? |
 | [10 Puzzle interface](10-puzzle-interface.md) | What do the puzzle's pins do, and what does the example recording show? |
 | [11 Puzzle structure](11-puzzle-structure.md) | What does each part of the puzzle chip do, and how do we find out? |
+| [12 Solving the puzzle](12-solving-the-puzzle.md) | How do SAT on the netlist and constraints on the rules each find the answer? |
 
 ```
  01 file format --> 02 transistors --> 03 CMOS gates --> 04 cells --> 05 PDK layers
