@@ -1,0 +1,49 @@
+# Plan: recover the puzzle netlist and solve the puzzle
+
+## Why
+
+`puzzle.gds` is a layout without a netlist. To find the input that makes
+`success` go high, we must first turn the layout back into a gate-level
+netlist that we can trust, then understand and solve it.
+[`../07-netlist-recovery.md`](../07-netlist-recovery.md) explains the
+method.
+
+## Facts that shape the plan
+
+- The cells are the public `sky130_fd_sc_hd` cells, with their names and
+  their pin labels (for example `A`, `B`, `Y` on li1 in `nand2_2`). So we
+  extract only the wiring between cells, not transistors.
+- The top cell keeps its port labels: `I`, `O[0]`-`O[7]`, `clk`, `enable`,
+  `rst_n`, `success`.
+- `example_inputs.vcd` records the inputs **and** the outputs `O` and
+  `success` for 625 time steps. It is a test for the recovered puzzle
+  netlist.
+- The warm-up has the answer key for every step
+  ([`../flow/README.md`](../flow/README.md)).
+
+## Steps
+
+```
+ 1 extract --> 2 check on the puzzle --> 3 understand --> 4 solve --> 5 answer
+ (warm-up      (simulate vs the VCD)      (blocks,         (BMC or      (simulate the
+  first)                                   registers)       analysis)    output generator)
+```
+
+| Step | Output | Done when | Status |
+|---|---|---|---|
+| 1 Extractor, tested on the warm-up | `tools/extract_netlist.py` | the extracted warm-up netlist is proven equivalent to `00_source.v` (`tools/equiv_warmup.sh`), and its nets are identical to the DEF `NETS` | |
+| 2 Puzzle netlist | `puzzle_netlist.v` | each net has one driver, and a simulation with the inputs of `example_inputs.vcd` gives its `O` and `success` at every time step | |
+| 3 Structure | a doc with the block diagram | each region in `layout.png` is mapped to its cells and registers | |
+| 4 Solve | an input sequence | a simulation shows `success` = 1 | |
+| 5 Answer | the values on `O[7:0]` | from a simulation of the full design | |
+
+One PR per step. Steps 3 and 4 are the puzzle itself: we work through them
+together, and the tools support the analysis.
+
+## Decisions
+
+| Decision | Choice | Why |
+|---|---|---|
+| Extractor | KLayout Python (`klayout` on pip), `LayoutToNetlist` | scriptable, hierarchical, and it keeps each cell as a subcircuit with its labelled pins. Magic needs the full PDK and extracts transistors that we do not need. |
+| Validation of the extractor | equivalence proof + exact DEF net comparison on the warm-up | the proof checks the function; the DEF comparison checks the structure, for example clock buffers, which the proof cannot see |
+| Port directions | from the Liberty pin directions | the GDS does not record them |

@@ -33,6 +33,11 @@ it: PDK inputs, RTL, synthesis, netlists, place and route, and stream out.
 Read it after 05 and before 07: 07 runs the last steps of that flow
 backwards.
 
+## Plans
+
+- [Netlist recovery](plans/netlist-recovery.md): the steps from `puzzle.gds` to
+  the answer, with their status.
+
 ## Related files
 
 - `tools/gds.ksy`: a commented Kaitai Struct description of GDS records.
