@@ -85,7 +85,8 @@ types:
         type: s4
 
 # --- enums: names for numeric codes ----------------------------------------
-# The numbers are the record type codes from the GDSII spec.
+# The numbers are the record type codes from the GDSII spec, Release 6.
+# A code outside this list comes back as a plain integer.
 enums:
   rec_type:
     0x00: header       # Stream version number.
@@ -108,10 +109,43 @@ enums:
     0x11: endel        # End of the element.
     0x12: sname        # Name of the cell that an SREF or AREF places.
     0x13: colrow       # Columns and rows of an AREF.
+    0x14: textnode     # Not used (obsolete).
+    0x15: node         # Start of a node (electrical net) element.
     0x16: texttype     # Text type number of a TEXT element.
     0x17: presentation # Font and alignment of a TEXT element.
+    0x18: spacing      # Not used (obsolete).
     0x19: string       # The text of a TEXT element.
     0x1a: strans       # Reflection and absolute-angle flags of a transform.
     0x1b: mag          # Magnification of a transform.
     0x1c: angle        # Rotation angle of a transform.
-    0x21: pathtype     # End style of a path.
+    0x1d: uinteger     # Not used (obsolete).
+    0x1e: ustring      # Not used (obsolete).
+    0x1f: reflibs      # Names of the reference libraries.
+    0x20: fonts        # Names of the text font files.
+    0x21: pathtype     # End style of a path: 0 flush, 1 round, 2 half-width, 4 custom.
+    0x22: generations  # Number of old structure copies to keep.
+    0x23: attrtable    # Name of the attribute definition file.
+    0x24: styptable    # Not used (unreleased feature).
+    0x25: strtype      # Not used (unreleased feature).
+    0x26: elflags      # Template and external-data flags of an element.
+    0x27: elkey        # Not used (unreleased feature).
+    0x28: linktype     # Not used (unreleased feature).
+    0x29: linkkeys     # Not used (unreleased feature).
+    0x2a: nodetype     # Node type number of a NODE element.
+    0x2b: propattr     # Attribute number of a property.
+    0x2c: propvalue    # Value of a property.
+    0x2d: box          # Start of a box element.
+    0x2e: boxtype      # Box type number of a BOX element.
+    0x2f: plex         # Plex number of an element.
+    0x30: bgnextn      # Start extension of a PATHTYPE 4 path.
+    0x31: endextn      # End extension of a PATHTYPE 4 path.
+    0x32: tapenum      # Tape number of a multi-reel stream.
+    0x33: tapecode     # Tape code of a multi-reel stream.
+    0x34: strclass     # Calma internal use.
+    0x35: reserved     # Reserved.
+    0x36: format       # Archive or filtered format type.
+    0x37: mask         # Layer and datatype list of a filtered format.
+    0x38: endmasks     # End of the MASK list.
+    0x39: libdirsize   # Number of pages in the library directory.
+    0x3a: srfname      # Name of the sticks rules file.
+    0x3b: libsecur     # Access control list of the library.
