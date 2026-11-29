@@ -33,7 +33,7 @@ method.
 |---|---|---|---|
 | 1 Extractor, tested on the warm-up | `tools/extract_netlist.py`, `netlists/warmup.v`, `netlists/puzzle.v` | the extracted warm-up netlist is proven equivalent to `00_source.v` (`tools/equiv_warmup.sh`), and its nets are identical to the DEF `NETS` | done: proven; 84 of 84 nets identical |
 | 2 Puzzle netlist checked | `tools/simulate.py`; `netlists/puzzle.v` trusted | each net has one driver (or is an input port), and a simulation with the inputs of `example_inputs.vcd` gives its `O` and `success` at every time step | done: all 626 values in 313 cycles match |
-| 3 Structure | a doc with the block diagram | each region in `layout.png` is mapped to its cells and registers | |
+| 3 Structure | `docs/11-puzzle-structure.md`, `tools/analyze_netlist.py`, `tools/probe_rules.py` | each region in `layout.png` is mapped to its cells and registers | done: all 92 flip-flops in 12 blocks; the chip checks a Star Battle puzzle |
 | 4 Solve | an input sequence | a simulation shows `success` = 1 | |
 | 5 Answer | the values on `O[7:0]` | from a simulation of the full design | |
 
@@ -64,3 +64,8 @@ together, and the tools support the analysis.
   get `TRY AGAIN` ([`../10-puzzle-interface.md`](../10-puzzle-interface.md)).
   The recording exercises 83% of the nets. 20 `dfrtp` flip-flops never
   change in it: a place to start step 3.
+- Step 3: the input is an 11 x 11 grid, not text (the example inputs only
+  look like ASCII). The chip checks Star Battle: 2 stars per row, column and
+  region, none touching. Step 3e (per-block Verilog proven equivalent) was
+  not done; the rules are checked by probes and, in step 4, by two
+  independent solutions that agree.
