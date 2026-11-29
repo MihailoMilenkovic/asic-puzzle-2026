@@ -31,6 +31,16 @@ METALS = [
     ("met5", 72),
 ]
 DRAWING, LABEL, CUT = 20, 5, 44
+# Inside some cells, one input pin is two li1 pieces joined only through the
+# poly gate (a31oi_2 A1 in puzzle.gds). So poly and licon (li1 to poly) are
+# connected too, except poly under the "poly short" marker: in conb_1 that
+# poly is a "short" device between HI and VPWR (and LO and VGND), and joining
+# it would merge the tie outputs into the supplies. Diffusion is not
+# connected: it would join each transistor's source and drain through its
+# channel.
+POLY = (66, 20)
+POLY_SHORT = (66, 15)
+LICON = (66, 44)
 CELL_PREFIX = "sky130_fd_sc_hd__"
 VIA_PREFIX = "VIA_"
 SUPPLY_PINS = {"VPWR", "VGND"}  # Connected to the VPWR and VGND nets.
@@ -91,6 +101,14 @@ def extract(layout: db.Layout) -> tuple[db.LayoutToNetlist, db.Circuit]:
         l2n.connect(
             metal, l2n.make_text_layer(layout.layer(gds, LABEL), f"{name}_label")
         )
+    poly = l2n.make_layer(layout.layer(*POLY), "poly_all") - l2n.make_layer(
+        layout.layer(*POLY_SHORT), "poly_short"
+    )
+    l2n.register(poly, "poly")
+    licon = l2n.make_layer(layout.layer(*LICON), "licon")
+    l2n.connect(poly)
+    l2n.connect(poly, licon)
+    l2n.connect(licon, metals[0])
     for (name, gds), metal, above in zip(METALS, metals, metals[1:]):
         cut = l2n.make_layer(layout.layer(gds, CUT), f"{name}_cut")
         l2n.connect(metal, cut)
@@ -134,6 +152,9 @@ def collect(
                 raise ValueError(f"cell {cell.name} is not a library cell but has pins")
             dropped[cell.name] += 1
             continue
+        names = [p.name() for p in cell.each_pin()]
+        if "" in names or len(names) != len(set(names)):
+            raise ValueError(f"cell {cell.name} has split or unlabelled pins: {names}")
         info = cell_info(cell, cells)
         box = db.Box(0, 0, info.width, CELL_HEIGHT).transformed(sc.trans.to_itrans(dbu))
         index = len(instances)

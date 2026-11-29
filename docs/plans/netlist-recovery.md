@@ -32,7 +32,7 @@ method.
 | Step | Output | Done when | Status |
 |---|---|---|---|
 | 1 Extractor, tested on the warm-up | `tools/extract_netlist.py` | the extracted warm-up netlist is proven equivalent to `00_source.v` (`tools/equiv_warmup.sh`), and its nets are identical to the DEF `NETS` | done: proven; 84 of 84 nets identical |
-| 2 Puzzle netlist | `puzzle_netlist.v` | no net has two drivers, each undriven net is explained, and a simulation with the inputs of `example_inputs.vcd` gives its `O` and `success` at every time step | |
+| 2 Puzzle netlist | `puzzle_netlist.v` | each net has one driver (or is an input port), and a simulation with the inputs of `example_inputs.vcd` gives its `O` and `success` at every time step | |
 | 3 Structure | a doc with the block diagram | each region in `layout.png` is mapped to its cells and registers | |
 | 4 Solve | an input sequence | a simulation shows `success` = 1 | |
 | 5 Answer | the values on `O[7:0]` | from a simulation of the full design | |
@@ -51,6 +51,8 @@ together, and the tools support the analysis.
 
 ## Findings and deviations
 
-- Step 1: the puzzle has one undriven net, in the output generator region,
-  and the two `INTERNAL_*` cells are rectangles outside the die. See
+- Step 1: extracting from li1 up was not enough. `a31oi_2` splits input
+  `A1` over li1 pieces that only poly joins, which showed as one undriven
+  net. The extractor now connects poly, except the "poly short" devices of
+  `conb_1`. The two `INTERNAL_*` cells are rectangles outside the die. See
   [`../07-netlist-recovery.md`](../07-netlist-recovery.md).

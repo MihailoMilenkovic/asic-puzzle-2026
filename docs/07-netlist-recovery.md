@@ -84,14 +84,28 @@ Run the recovery flow on `warmup/04_final.gds`, and compare the result with
 ## Our extractor: `tools/extract_netlist.py`
 
 The script uses KLayout's `LayoutToNetlist`. It extracts only the wiring
-between the cells:
+between the cells, plus the poly that joins the pieces of one input pin:
 
 ```
- li1 --mcon-- met1 --via-- met2 --via2-- met3 --via3-- met4 --via4-- met5
- 67/20  67/44  68/20 68/44  69/20  69/44  70/20  70/44  71/20  71/44  72/20
+ poly --licon-- li1 --mcon-- met1 --via-- met2 --via2-- met3 --via3-- met4 --via4-- met5
+ 66/20  66/44   67/20  67/44  68/20 68/44  69/20  69/44  70/20  70/44  71/20  71/44  72/20
 
  labels: <layer>/5, for example 67/5 for the pin labels inside the cells
 ```
+
+**Why poly.** In `a31oi_2`, input `A1` is several li1 pieces that only the
+poly gate joins; the library SPICE netlist shows `A1` on four transistor
+gates. The router may connect the driver to one piece and another load to a
+second piece. Without poly, the extractor sees two nets: one without a
+driver, and one on a pin without a label. That happened in `puzzle.gds`
+until poly was added.
+
+**Why not all poly.** In the tie cell `conb_1`, poly is a "short" device
+from `HI` to `VPWR` and from `LO` to `VGND` (library SPICE:
+`X1 HI VPWR VNB short`), marked by layer 66/15 ("poly short" in the sky130
+layer table). Poly under that marker is removed before connecting, or the
+tie outputs would merge with the supplies. Diffusion is never connected: it
+would join each transistor's source and drain through its channel.
 
 1. **Connect.** Shapes on one layer that touch are one net, and a cut joins
    the layer below to the layer above. A label names the net that it is on.
@@ -101,7 +115,8 @@ between the cells:
    `B`, `Y`, ...). The `VIA_*` cells are only wiring, so they are flattened.
 3. **Classify the nets.** Nets with `VPWR` or `VGND` pins are the supply.
    The others are signals. Each signal net must have at most one driver;
-   two drivers is an error (a short).
+   two drivers is an error (a short), and so is a cell pin that is split
+   into two nets or has no label.
 4. **Find the port directions.** The GDS does not record them. A port net
    that a cell output drives is an output; the others are inputs. The
    Liberty file says which cell pins are outputs.
@@ -128,16 +143,11 @@ function.
 |---|---:|
 | Instances | 1618, of which 676 tap and 204 decap cells |
 | Flip-flops | 92: 84 `dfrtp`, 4 `dfstp`, 4 `dfxtp` |
-| Signal nets | 724 |
+| Signal nets | 723, each with exactly one driver or a port |
 | Ports | `I`, `O[7:0]`, `clk`, `enable`, `rst_n`, `success` |
 
 Things that the extraction found:
 
-- **One net with loads but no driver.** It connects the `A1` inputs of an
-  `a31oi_2` at (172.96, 89.76) um and an `a311o_2` at (177.56, 89.76) um.
-  Its shapes cover only about 4 x 1.5 um, and no shape near it on any layer
-  drives it. It is inside the "output generator" region of `layout.png`.
-  In simulation it is `X`; step 2 shows if that matters.
 - **Six tie-cell outputs with no load.** A `conb_1` has a constant-1 and a
   constant-0 output, and a design usually uses one of them. This is normal.
 - **Three nets with no cell pins,** in both files. Each is about 300-600
