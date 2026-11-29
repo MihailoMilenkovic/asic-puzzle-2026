@@ -7,15 +7,16 @@ reconstruct one from overlapping shapes.
 ## Two levels
 
 ```
-GDS level              circuit level                    logic level
-INTERNAL_7 (cell)  ->  transistors + nets A, B, Y   ->  Y = NOT (A AND B)
-SREF INTERNAL_7    ->  one instance of that gate
-met1/met2 shapes   ->  the nets between instances
+GDS level                     circuit level                   logic level
+sky130_fd_sc_hd__nand2_2  ->  transistors + nets A, B, Y  ->  Y = NOT (A AND B)
+SREF of that cell         ->  one instance of that gate
+met1/met2 shapes          ->  the nets between instances
 ```
 
 1. **Inside each cell type:** find the transistors and their nets, and
-   derive the logic function. `puzzle.gds` has about 80 cell types and
-   9,875 instances, so this is done once per type, not once per instance.
+   derive the logic function. This is done once per cell type, not once per
+   instance. In `puzzle.gds` the cell names give the function directly (see
+   below).
 2. **Between cells:** follow metal and vias from pin to pin. That gives a
    **gate-level netlist**.
 
@@ -38,13 +39,24 @@ and [05](05-sky130-pdk.md):
 
 ## Shortcut: match cells against the library
 
-The puzzle's cells come from the public `sky130_fd_sc_hd` library, and many
-names are not hidden: `sky130_fd_sc_hd__tapvpwrvgnd_1`, `VIA_M1M2_PR` and
-others. For each `INTERNAL_n` cell, compare its shapes with the shapes of the
-library cells. When one matches, its function is in the library's Verilog
-model, and no transistor analysis is needed for it.
+The puzzle's cells come from the public `sky130_fd_sc_hd` library, and
+`puzzle.gds` keeps their names:
 
-Only cells without a match need transistor-level analysis.
+| Cells in `puzzle.gds` | Content |
+|---|---|
+| 69 `sky130_fd_sc_hd__*` cells | logic, flip-flops, buffers, and physical cells (tap, decap, diode) |
+| 9 `VIA_*` cells | via stacks between layers |
+| `INTERNAL_3`, `INTERNAL_7` | one outline rectangle on layer 200/0 each; no transistors, no pins |
+| `puzzle` | the top cell, with 9,875 instances |
+
+What the file does not keep is the **net names**. The top cell labels only
+its ports (`I`, `O[0]`-`O[7]`, `clk`, `enable`, `rst_n`, `success`, `VPWR`,
+`VGND`).
+
+So the library gives each cell's function, from its Verilog model, and no
+transistor analysis is needed. Compare each cell's shapes with the library's
+GDS for that cell, to confirm that no cell was changed under its library
+name. Only a cell that does not match needs transistor-level analysis.
 
 ## Tools
 
