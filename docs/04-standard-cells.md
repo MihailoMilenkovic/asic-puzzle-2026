@@ -125,11 +125,13 @@ li1 connects the two drains to form the output Y.
 
 ## What this means for the puzzle
 
-You do not need to analyse every cell from its transistors:
+`puzzle.gds` keeps the full library name of every logic cell, for example
+`sky130_fd_sc_hd__a2111oi_2`. So you do not need to analyse cells from their
+transistors:
 
-1. Identify each cell type once (about 80 in `puzzle.gds`), by comparing its
-   shapes with the sky130 `hd` library.
-2. Read the function from the library's Verilog model.
+1. Read each cell's function from the library's Verilog model.
+2. Check that each cell's shapes match the library's GDS for that cell, so
+   that a changed cell under a library name does not go unnoticed.
 
 If a cell does not match, analyse its transistors: find the NMOS network,
 mark which transistors are in series and which are in parallel, and write the

@@ -10,7 +10,7 @@ that they can make chips in that fab's process. It contains:
 | Layer map | GDS number <-> layer name and purpose | Reading the layers of `puzzle.gds` |
 | Design rules | Minimum widths, spacings and overlaps | Explains shape sizes; not needed to read the design |
 | Device models | SPICE models of the transistors | Only for analog simulation |
-| Standard cell libraries | Ready-made gates: GDS, LEF outline, Liberty timing, Verilog model | Identifying the `INTERNAL_n` cells |
+| Standard cell libraries | Ready-made gates: GDS, LEF outline, Liberty timing, Verilog model | The function and pins of each cell in `puzzle.gds` |
 | Tool setup files | Tech files for Magic, KLayout, Netgen, OpenROAD | Extracting a netlist from the GDS |
 
 **sky130** is SkyWater's 130 nm CMOS process. Google and SkyWater released
