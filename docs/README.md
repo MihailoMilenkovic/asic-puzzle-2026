@@ -25,6 +25,13 @@ silicon, and come back up to logic gates and netlists.
                                                             +--> 08 memory
 ```
 
+## The flow series
+
+[flow/](flow/README.md) follows the warm-up design through the flow that made
+it: PDK inputs, RTL, synthesis, netlists, place and route, and stream out.
+Read it after 05 and before 07: 07 runs the last steps of that flow
+backwards.
+
 ## Related files
 
 - `tools/gds.ksy`: a commented Kaitai Struct description of GDS records.
