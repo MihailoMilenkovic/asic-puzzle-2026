@@ -13,6 +13,9 @@ record layer. Each line has a comment that explains it.
 | `equiv_warmup.sh` | Proves that a warm-up netlist is equivalent to `warmup/00_source.v`. |
 | `extract_netlist.py` | Extracts a gate-level Verilog netlist from a sky130 GDS file with KLayout. |
 | `clues.py` | Recomputes the decoded clues of `docs/puzzle-clues.md` from the puzzle files. |
+| `analyze_netlist.py` | Cones, next-state equations, constant comparisons and a block map of `netlists/puzzle.v`. |
+| `probe_rules.py` | Reads the puzzle's rules out of the netlist by simulation, into `puzzle_rules.json`. |
+| `puzzle_blocks.json` | The flip-flops of each block of the puzzle chip, with the evidence. |
 | `simulate.py` | Replays the inputs of a VCD file into a netlist with Icarus Verilog, and compares its outputs with the file. |
 | `environment.yml` | Conda env with Python, Node.js, the Kaitai runtime, Yosys, KLayout and Icarus Verilog. |
 
@@ -93,3 +96,16 @@ The script writes a test bench into `tools/build/` that replays the
 recorded inputs, runs it with Icarus Verilog and the official sky130 cell
 models, and compares the outputs at every falling clock edge. It exits with
 an error and lists the first mismatches if any output differs.
+
+## Analysis of the puzzle netlist
+
+`docs/11-puzzle-structure.md` explains the method. With the conda env and
+after `fetch_pdk.sh`:
+
+```bash
+python tools/analyze_netlist.py cones                    # every flip-flop's cone
+python tools/analyze_netlist.py equations u320 --bit 3   # next-state functions
+python tools/analyze_netlist.py constants u1593          # comparisons with constants
+python tools/analyze_netlist.py map tools/build/map.png  # the die, by block
+python tools/probe_rules.py                              # writes tools/puzzle_rules.json
+```

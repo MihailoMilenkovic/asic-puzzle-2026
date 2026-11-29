@@ -1,0 +1,189 @@
+{
+  "_comment": "The 92 flip-flops of netlists/puzzle.v, grouped into blocks (docs/11-puzzle-structure.md). Each block lists its flip-flops in bit order (bit 0 first) where the order is known, and the evidence. 'names' gives readable names to single flip-flops in equations.",
+  "blocks": {
+    "bit counter": {
+      "flipflops": [
+        "u855",
+        "u817",
+        "u818",
+        "u894"
+      ],
+      "evidence": "the bits read in this order count 0..10 every enabled cycle; equations"
+    },
+    "character counter": {
+      "flipflops": [
+        "u499",
+        "u580",
+        "u612",
+        "u535"
+      ],
+      "evidence": "the bits read in this order count up by one when the bit counter wraps; equations"
+    },
+    "done flag": {
+      "flipflops": [
+        "u1140"
+      ],
+      "evidence": "equation: done | (step & b == 10 & c == 10)"
+    },
+    "previous-row shift register": {
+      "flipflops": [
+        "u905",
+        "u901",
+        "u928",
+        "u870",
+        "u827",
+        "u829",
+        "u792",
+        "u755",
+        "u757",
+        "u790",
+        "u830",
+        "u868"
+      ],
+      "evidence": "equations: the first takes I, each next one takes the previous one"
+    },
+    "touch flag": {
+      "flipflops": [
+        "u872"
+      ],
+      "evidence": "probe: set by two 1 bits that are neighbours, also diagonally; required 0 for success"
+    },
+    "star counter": {
+      "flipflops": [
+        "u320",
+        "u193",
+        "u233",
+        "u276",
+        "u191",
+        "u234",
+        "u275",
+        "u350"
+      ],
+      "evidence": "ANF: bit k toggles when I and bits 0..k-1 are 1, a binary counter of 1 bits; compared with 22"
+    },
+    "row check": {
+      "flipflops": [
+        "u623",
+        "u546",
+        "u504"
+      ],
+      "evidence": "ANF split by bit position: u623/u546 count the 1 bits of the current row (saturating at 3); u504 is set at the last bit unless the count is 2; required 0"
+    },
+    "region counters": {
+      "flipflops": [
+        "u284",
+        "u286",
+        "u378",
+        "u406",
+        "u430",
+        "u433",
+        "u453",
+        "u455",
+        "u511",
+        "u555",
+        "u556",
+        "u557",
+        "u630",
+        "u632",
+        "u656",
+        "u706",
+        "u732",
+        "u763",
+        "u766",
+        "u800",
+        "u836",
+        "u839"
+      ],
+      "evidence": "constant comparisons in the success cone; probe: 11 counters, each counts the 1 bits of an irregular, connected set of cells; 147 shared gates"
+    },
+    "column counters": {
+      "flipflops": [
+        "u1042",
+        "u1043",
+        "u1183",
+        "u1184",
+        "u1213",
+        "u1215",
+        "u1248",
+        "u1249",
+        "u1309",
+        "u1338",
+        "u1365",
+        "u1367",
+        "u1389",
+        "u1391",
+        "u1453",
+        "u1481",
+        "u1524",
+        "u1552",
+        "u1553",
+        "u1581",
+        "u1582",
+        "u1609"
+      ],
+      "evidence": "constant comparisons in the success cone; probe: 11 counters, one per column"
+    },
+    "checksum LFSR": {
+      "flipflops": [
+        "u1163",
+        "u1125",
+        "u1095",
+        "u1130",
+        "u1058",
+        "u1094",
+        "u1023",
+        "u1024"
+      ],
+      "evidence": "ANF in the input phase: s0 = I ^ s3 ^ s4 ^ s5 ^ s7, s(k+1) = s(k); reset value 0xA5"
+    },
+    "output generator": {
+      "flipflops": [
+        "u1400",
+        "u1433",
+        "u1434",
+        "u1465"
+      ],
+      "evidence": "start counting when the input ends; their cones and the LFSR feed O"
+    },
+    "final check": {
+      "flipflops": [
+        "u1592",
+        "u1593",
+        "u1531"
+      ],
+      "evidence": "equations: one cycle after done, u1593 (success) = all counter comparisons and !u872; u1531 = the same with u872"
+    }
+  },
+  "names": {
+    "u855": "b0",
+    "u817": "b1",
+    "u818": "b2",
+    "u894": "b3",
+    "u499": "c0",
+    "u580": "c1",
+    "u612": "c2",
+    "u535": "c3",
+    "u1140": "done",
+    "u1593": "success_ff",
+    "u872": "touch",
+    "u1163": "s0",
+    "u1125": "s1",
+    "u1095": "s2",
+    "u1130": "s3",
+    "u1058": "s4",
+    "u1094": "s5",
+    "u1023": "s6",
+    "u1024": "s7",
+    "u320": "n0",
+    "u193": "n1",
+    "u233": "n2",
+    "u276": "n3",
+    "u191": "n4",
+    "u234": "n5",
+    "u275": "n6",
+    "u350": "n7",
+    "u623": "row_count0",
+    "u546": "row_count1",
+    "u504": "row_error"
+  }
+}
