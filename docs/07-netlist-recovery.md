@@ -206,6 +206,33 @@ files matches. The GDS headers say that the warm-up was written on
 2026-07-30 and the puzzle on 2026-08-05, so the authors used an open_pdks
 installation from mid-2025.
 
+### Checking the puzzle netlist by simulation
+
+The warm-up has an answer key; the puzzle does not, except
+`example_inputs.vcd`, which records the real chip's outputs for two inputs
+([10-puzzle-interface.md](10-puzzle-interface.md)). `tools/simulate.py`
+replays the recorded inputs into `netlists/puzzle.v` with Icarus Verilog
+and the official sky130 cell models, and compares `O` and `success` with
+the recording at every falling clock edge, when they are stable.
+
+| Check | Result |
+|---|---|
+| `netlists/puzzle.v` vs the recording | all 626 output values in 313 clock cycles match, including both `TRY AGAIN` messages |
+| The `and3_2` that drives `O[0]` changed to `or3_2` | caught: 302 mismatches |
+| One `nand2_2` at (162.38, 10.88) um changed to `and2_2` | **not** caught |
+| Nets that change value at least once during the recording | 597 of 716 (83%) |
+
+The recording tests only the behaviour that its two inputs exercise. 119
+nets never change: 12 are tie-cell constants, one is `success`, and 20 are
+outputs of `dfrtp` flip-flops. So a fifth of the state is not exercised;
+those flip-flops probably matter only for a correct input. A change in that
+part, such as the `nand2_2` above, cannot show in this test. The cell check
+and the warm-up proof of the extractor cover it instead.
+
+The cell models are independent of the Liberty file that the extractor
+uses: they come from the same open_pdks build as the library GDS
+(`tools/fetch_pdk.sh`).
+
 ## Research on hardware reverse engineering
 
 Papers on chip reverse engineering usually follow this pipeline:

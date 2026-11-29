@@ -8,11 +8,12 @@ record layer. Each line has a comment that explains it.
 | `gds.ksy` | The format description. |
 | `compile.js` | Compiles `gds.ksy` to `gds.py`. The npm compiler has no CLI. |
 | `dump.py` | Prints the records of a `.gds` file with `gds.py`. |
-| `fetch_pdk.sh` | Downloads the sky130 `hd` Liberty file and the exact library GDS that made the puzzle, and checks their SHA-256. |
+| `fetch_pdk.sh` | Downloads the sky130 `hd` Liberty file, and the exact library GDS and cell models that made the puzzle, and checks their SHA-256. |
 | `synth_warmup.sh` | Synthesises `warmup/00_source.v` to sky130 cells with Yosys. |
 | `equiv_warmup.sh` | Proves that a warm-up netlist is equivalent to `warmup/00_source.v`. |
 | `extract_netlist.py` | Extracts a gate-level Verilog netlist from a sky130 GDS file with KLayout. |
-| `environment.yml` | Conda env with Python, Node.js, the Kaitai runtime, Yosys and KLayout. |
+| `simulate.py` | Replays the inputs of a VCD file into a netlist with Icarus Verilog, and compares its outputs with the file. |
+| `environment.yml` | Conda env with Python, Node.js, the Kaitai runtime, Yosys, KLayout and Icarus Verilog. |
 
 ## View in the browser
 
@@ -45,8 +46,9 @@ tools/equiv_warmup.sh warmup/01_netlist.v
 ```
 
 `synth_warmup.sh` runs `fetch_pdk.sh`. On the first run, it downloads the
-sky130 `hd` Liberty file (12.8 MB) and the library GDS (a 121 MB archive,
-from which it keeps the 4.2 MB GDS), and checks their SHA-256. Yosys runs as `yowasp-yosys` (Yosys
+sky130 `hd` Liberty file (12.8 MB) and a 121 MB archive of the open_pdks
+build, from which it keeps the library GDS and the cell Verilog models, and
+checks their SHA-256. Yosys runs as `yowasp-yosys` (Yosys
 compiled to WebAssembly). It can only open files under the current
 directory, so the scripts change to the repository root, and their file
 arguments must be inside the repository. Set `YOSYS=yosys` to use a native
@@ -77,3 +79,16 @@ same name, and stops if any cell differs. Then it
 prints a summary: instance and net counts, the cell check results, nets
 with no cell pins, driven nets with no load, and nets with loads but no
 driver.
+
+## Simulation against the example recording
+
+`docs/10-puzzle-interface.md` explains the recording. After `fetch_pdk.sh`:
+
+```bash
+python tools/simulate.py netlists/puzzle.v example_inputs.vcd
+```
+
+The script writes a test bench into `tools/build/` that replays the
+recorded inputs, runs it with Icarus Verilog and the official sky130 cell
+models, and compares the outputs at every falling clock edge. It exits with
+an error and lists the first mismatches if any output differs.
