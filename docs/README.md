@@ -16,6 +16,7 @@ silicon, and come back up to logic gates and netlists.
 | [06 Library design and minimality](06-library-design-and-minimality.md) | How is a cell set chosen, and what can be proven about it? |
 | [07 Netlist recovery](07-netlist-recovery.md) | How do you turn the GDS back into a netlist? |
 | [08 Memory](08-memory.md) | How do flip-flops, SRAM, DRAM and caches differ? |
+| [09 Formal verification](09-formal-verification.md) | How far does SAT-based equivalence checking scale, what else can it do, and can it check a compiler? |
 
 ```
  01 file format --> 02 transistors --> 03 CMOS gates --> 04 cells --> 05 PDK layers
