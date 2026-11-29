@@ -31,8 +31,8 @@ method.
 
 | Step | Output | Done when | Status |
 |---|---|---|---|
-| 1 Extractor, tested on the warm-up | `tools/extract_netlist.py` | the extracted warm-up netlist is proven equivalent to `00_source.v` (`tools/equiv_warmup.sh`), and its nets are identical to the DEF `NETS` | |
-| 2 Puzzle netlist | `puzzle_netlist.v` | each net has one driver, and a simulation with the inputs of `example_inputs.vcd` gives its `O` and `success` at every time step | |
+| 1 Extractor, tested on the warm-up | `tools/extract_netlist.py`, `netlists/warmup.v`, `netlists/puzzle.v` | the extracted warm-up netlist is proven equivalent to `00_source.v` (`tools/equiv_warmup.sh`), and its nets are identical to the DEF `NETS` | done: proven; 84 of 84 nets identical |
+| 2 Puzzle netlist checked | a simulation script; `netlists/puzzle.v` trusted | each net has one driver (or is an input port), and a simulation with the inputs of `example_inputs.vcd` gives its `O` and `success` at every time step | |
 | 3 Structure | a doc with the block diagram | each region in `layout.png` is mapped to its cells and registers | |
 | 4 Solve | an input sequence | a simulation shows `success` = 1 | |
 | 5 Answer | the values on `O[7:0]` | from a simulation of the full design | |
@@ -45,5 +45,16 @@ together, and the tools support the analysis.
 | Decision | Choice | Why |
 |---|---|---|
 | Extractor | KLayout Python (`klayout` on pip), `LayoutToNetlist` | scriptable, hierarchical, and it keeps each cell as a subcircuit with its labelled pins. Magic needs the full PDK and extracts transistors that we do not need. |
+| Cell contents | the extractor XORs each cell with the library GDS cell of the same name, and stops on any difference | a cell changed under its library name would change the logic; the name is used only after the shapes are checked |
+| Library version | the ciel build of open_pdks `8afc8346` (hd library at commit `892688b`) | the version that made the puzzle: every cell matches exactly. The ORFS and Google copies are older: 3 cells differ by small layout fixes |
 | Validation of the extractor | equivalence proof + exact DEF net comparison on the warm-up | the proof checks the function; the DEF comparison checks the structure, for example clock buffers, which the proof cannot see |
 | Port directions | from the Liberty pin directions | the GDS does not record them |
+
+## Findings and deviations
+
+- Step 1: extracting from li1 up was not enough. `a31oi_2` splits input
+  `A1` over li1 pieces that only poly joins, which showed as one undriven
+  net. The extractor now connects poly, except the "poly short" devices of
+  `conb_1`. With the library version that made the puzzle, all 69 puzzle
+  cells and all 18 warm-up cells are identical to the library. The two `INTERNAL_*` cells are rectangles outside the die. See
+  [`../07-netlist-recovery.md`](../07-netlist-recovery.md).

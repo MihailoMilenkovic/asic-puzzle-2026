@@ -104,5 +104,7 @@ A design must meet its timing in every corner that it supports. The sky130
   [open_pdks](https://github.com/RTimothyEdwards/open_pdks),
   [volare](https://github.com/efabless/volare), or the sky130 platform of
   [OpenROAD-flow-scripts](https://github.com/The-OpenROAD-Project/OpenROAD-flow-scripts).
-  `tools/synth_warmup.sh` downloads the typical-corner file from a pinned
-  commit of OpenROAD-flow-scripts.
+  `tools/fetch_pdk.sh` downloads the typical-corner file from a pinned
+  commit of OpenROAD-flow-scripts, and the cell GDS file from the open_pdks
+  build that made the puzzle
+  ([../07-netlist-recovery.md](../07-netlist-recovery.md)).
