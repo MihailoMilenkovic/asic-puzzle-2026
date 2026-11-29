@@ -51,6 +51,8 @@ ASCII character). That the 4 extra bits are check bits: a hypothesis.
 row at y = -52.72 um, outside the die (the die starts at y = 0). There are
 two widths, 1.38 um and 4.14 um.
 
+![The strip below the die: the line at the top is the bottom edge of the die](images/puzzle-morse.png)
+
 **Decoding.** Morse code has fixed ratios, and all of them match:
 
 | Morse rule | Units | On the die |
