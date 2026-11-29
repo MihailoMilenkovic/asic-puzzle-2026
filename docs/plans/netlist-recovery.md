@@ -34,8 +34,8 @@ method.
 | 1 Extractor, tested on the warm-up | `tools/extract_netlist.py`, `netlists/warmup.v`, `netlists/puzzle.v` | the extracted warm-up netlist is proven equivalent to `00_source.v` (`tools/equiv_warmup.sh`), and its nets are identical to the DEF `NETS` | done: proven; 84 of 84 nets identical |
 | 2 Puzzle netlist checked | `tools/simulate.py`; `netlists/puzzle.v` trusted | each net has one driver (or is an input port), and a simulation with the inputs of `example_inputs.vcd` gives its `O` and `success` at every time step | done: all 626 values in 313 cycles match |
 | 3 Structure | `docs/11-puzzle-structure.md`, `tools/analyze_netlist.py`, `tools/probe_rules.py` | each region in `layout.png` is mapped to its cells and registers | done: all 92 flip-flops in 12 blocks; the chip checks a Star Battle puzzle |
-| 4 Solve | an input sequence | a simulation shows `success` = 1 | |
-| 5 Answer | the values on `O[7:0]` | from a simulation of the full design | |
+| 4 Solve | `tools/solve_chip.py`, `tools/solve_rules.py`, `docs/12-solving-the-puzzle.md` | a simulation shows `success` = 1 | done: SAT on the netlist and z3 on the rules give the same unique grid |
+| 5 Answer | `tools/run_bits.py` | from a simulation of the full design | done: `(* TWO STARS *)` |
 
 One PR per step. Steps 3 and 4 are the puzzle itself: we work through them
 together, and the tools support the analysis.
@@ -69,3 +69,6 @@ together, and the tools support the analysis.
   region, none touching. Step 3e (per-block Verilog proven equivalent) was
   not done; the rules are checked by probes and, in step 4, by two
   independent solutions that agree.
+- Steps 4 and 5: SAT on the unrolled netlist found the input in 13 s,
+  without the rules; z3 on the probed rules found the same grid and proved
+  it unique. The gate-level simulation prints `(* TWO STARS *)`.

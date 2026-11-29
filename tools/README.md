@@ -16,6 +16,9 @@ record layer. Each line has a comment that explains it.
 | `analyze_netlist.py` | Cones, next-state equations, constant comparisons and a block map of `netlists/puzzle.v`. |
 | `probe_rules.py` | Reads the puzzle's rules out of the netlist by simulation, into `puzzle_rules.json`. |
 | `puzzle_blocks.json` | The flip-flops of each block of the puzzle chip, with the evidence. |
+| `solve_chip.py` | Finds the input that sets `success`, by SAT on the netlist (with `sat_wrapper.v`). |
+| `solve_rules.py` | Solves the Star Battle rules of `puzzle_rules.json` with z3, and checks uniqueness. |
+| `run_bits.py` | Sends 121 input bits through the netlist in simulation, and prints `success` and the message. |
 | `simulate.py` | Replays the inputs of a VCD file into a netlist with Icarus Verilog, and compares its outputs with the file. |
 | `environment.yml` | Conda env with Python, Node.js, the Kaitai runtime, Yosys, KLayout and Icarus Verilog. |
 
@@ -108,4 +111,14 @@ python tools/analyze_netlist.py equations u320 --bit 3   # next-state functions
 python tools/analyze_netlist.py constants u1593          # comparisons with constants
 python tools/analyze_netlist.py map tools/build/map.png  # the die, by block
 python tools/probe_rules.py                              # writes tools/puzzle_rules.json
+```
+
+## Solving the puzzle
+
+`docs/12-solving-the-puzzle.md` explains both methods:
+
+```bash
+python tools/solve_chip.py --out tools/build/solution_chip.txt     # SAT on the netlist
+python tools/solve_rules.py --out tools/build/solution_rules.txt   # constraints on the rules
+python tools/run_bits.py --file tools/build/solution_rules.txt     # what the chip prints
 ```

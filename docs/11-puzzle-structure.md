@@ -5,7 +5,8 @@ in one line: **the chip checks a Star Battle puzzle**. The 121 input bits
 are an 11 x 11 grid, and `success` is 1 only if the grid has 2 stars in each
 row, each column and each of 11 regions, with no two stars touching.
 
-The next step of the plan uses these rules to solve it.
+[12-solving-the-puzzle.md](12-solving-the-puzzle.md) uses these rules to
+solve it.
 
 ## The method
 
@@ -170,5 +171,6 @@ python tools/probe_rules.py            # rewrites tools/puzzle_rules.json
 ## Not done
 
 The plan's step 3e, Verilog for each block proven equivalent to its gates,
-is not done. The rules are checked instead by the probes, and by solving
-the puzzle in two independent ways (the next step of the plan).
+is not done. The rules are checked instead by the probes and by the two
+independent solutions in [12-solving-the-puzzle.md](12-solving-the-puzzle.md),
+which agree.
