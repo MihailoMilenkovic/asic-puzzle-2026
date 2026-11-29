@@ -45,7 +45,8 @@ together, and the tools support the analysis.
 | Decision | Choice | Why |
 |---|---|---|
 | Extractor | KLayout Python (`klayout` on pip), `LayoutToNetlist` | scriptable, hierarchical, and it keeps each cell as a subcircuit with its labelled pins. Magic needs the full PDK and extracts transistors that we do not need. |
-| Cell contents | the extractor XORs each cell with the library GDS cell of the same name; a difference is accepted only if no transistor layer differs, nothing touches diffusion, and the labels, nets and gate counts are the same | a cell changed under its library name would change the logic; the name is used only after the shapes are checked |
+| Cell contents | the extractor XORs each cell with the library GDS cell of the same name, and stops on any difference | a cell changed under its library name would change the logic; the name is used only after the shapes are checked |
+| Library version | the ciel build of open_pdks `8afc8346` (hd library at commit `892688b`) | the version that made the puzzle: every cell matches exactly. The ORFS and Google copies are older: 3 cells differ by small layout fixes |
 | Validation of the extractor | equivalence proof + exact DEF net comparison on the warm-up | the proof checks the function; the DEF comparison checks the structure, for example clock buffers, which the proof cannot see |
 | Port directions | from the Liberty pin directions | the GDS does not record them |
 
@@ -54,7 +55,6 @@ together, and the tools support the analysis.
 - Step 1: extracting from li1 up was not enough. `a31oi_2` splits input
   `A1` over li1 pieces that only poly joins, which showed as one undriven
   net. The extractor now connects poly, except the "poly short" devices of
-  `conb_1`. 66 of the 69 puzzle cells are identical to the library;
-  `o211a_2`, `and4b_2` and `conb_1` have small edits (from a different
-  library version) that do not change their circuits. The two `INTERNAL_*` cells are rectangles outside the die. See
+  `conb_1`. With the library version that made the puzzle, all 69 puzzle
+  cells and all 18 warm-up cells are identical to the library. The two `INTERNAL_*` cells are rectangles outside the die. See
   [`../07-netlist-recovery.md`](../07-netlist-recovery.md).

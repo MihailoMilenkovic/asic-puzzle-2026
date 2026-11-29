@@ -165,41 +165,46 @@ The netlist names each instance by its cell type, and later steps use that
 name to know what the cell computes. The name is safe to use only if the
 shapes inside the cell really are that library cell. So before it extracts
 anything, the script compares each cell in the GDS with the cell of the same
-name in the official library GDS (`tools/fetch_pdk.sh` downloads it):
+name in the library GDS (`tools/fetch_pdk.sh` downloads it).
 
-1. **XOR, layer by layer.** On each layer, the XOR of the two cells is the
-   area that is in one cell but not in the other. Empty on every layer, and
-   the same labels at the same positions: the cell is an identical copy.
-2. **If they differ, prove that the circuit is the same.** The difference is
-   accepted only if:
-   - no transistor layer differs (diffusion, tap, nwell, the implants), and
-     no difference touches diffusion, so every transistor is unchanged;
-   - the cell, extracted on its own with the same rules, has the same nets,
-     and each net has the same label and drives the same number of
-     transistor gates.
+On each layer, the XOR of the two cells is the area that is in one cell but
+not in the other. If the XOR is empty on every layer, and the labels are the
+same at the same positions, the cell is an identical copy. Any difference
+stops the script.
 
-   Otherwise the script stops.
-
-| | Identical | Different shapes, same circuit |
+| | Cell types | Identical to the library |
 |---|---:|---:|
-| Warm-up | 18 of 18 | 0 |
-| Puzzle | 66 of 69 | 3 |
+| Warm-up | 18 | 18 |
+| Puzzle | 69 | 69 |
 
-The three puzzle cells have small edits, the kind that fix design-rule
-violations. The library file and the official repository agree with each
-other, so the puzzle was made with a different library version:
+The check fails when it should. Three changed copies of `nand2_2` were each
+rejected: a deleted diffusion shape (layer 65/20), a moved label, and a small
+li1 bridge between inputs `A` and `B` (layer 67/20). The bridge touches no
+transistor, but it still changes the XOR.
 
-| Cell | Difference |
-|---|---|
-| `o211a_2` | one poly pad 10 nm to the right, one licon contact 10 nm to the left |
-| `and4b_2` | one extra 40 x 160 nm piece of poly |
-| `conb_1` | two extra npc rectangles; npc ("nitride poly cut") is a processing marker, not a conductor |
+#### Finding the library version
 
-The check does fail when it should. Three changed copies of `nand2_2` were
-each rejected: a deleted diffusion shape ("transistor layers differ"), a
-moved label ("labels differ"), and an li1 bridge between inputs `A` and `B`
-("nets differ"). The bridge touches no transistor, so only the net
-comparison can find it.
+The cells match exactly only with the right version of the library. The
+`hd` library is developed in
+[fossi-foundation/skywater-pdk-libs-sky130_fd_sc_hd](https://github.com/fossi-foundation/skywater-pdk-libs-sky130_fd_sc_hd).
+The older copies in Google's repository and in OpenROAD-flow-scripts are
+from 2020. Against them, three puzzle cells differ, by layout fixes made
+later:
+
+| Date | Commit | Change | In the puzzle? |
+|---|---|---|---|
+| 2024-09-17 | `c33c95b` | `conb_1`: npc (a processing marker) fixed | yes |
+| 2025-06-23 | `104ec17`, `892688b` | `o211a_2`, `and4b_2`: licon and poly moved by 10 to 40 nm | yes |
+| 2025-07-20 | `aed07ad` | `conb_1`: the "poly short" marker made taller | no |
+
+So the puzzle was made with the library at `892688b`. open_pdks, which
+builds the PDK that OpenLane uses, pinned exactly that commit from
+2025-06-25 to 2025-07-20. Its prebuilt release for open_pdks `8afc8346`
+(2025-07-14, from `fossi-foundation/ciel-releases`) contains it, and
+`tools/fetch_pdk.sh` downloads that release. With it, every cell of both
+files matches. The GDS headers say that the warm-up was written on
+2026-07-30 and the puzzle on 2026-08-05, so the authors used an open_pdks
+installation from mid-2025.
 
 ## Research on hardware reverse engineering
 

@@ -8,7 +8,7 @@ record layer. Each line has a comment that explains it.
 | `gds.ksy` | The format description. |
 | `compile.js` | Compiles `gds.ksy` to `gds.py`. The npm compiler has no CLI. |
 | `dump.py` | Prints the records of a `.gds` file with `gds.py`. |
-| `fetch_pdk.sh` | Downloads the sky130 `hd` Liberty file and library GDS from a pinned commit, and checks their SHA-256. |
+| `fetch_pdk.sh` | Downloads the sky130 `hd` Liberty file and the exact library GDS that made the puzzle, and checks their SHA-256. |
 | `synth_warmup.sh` | Synthesises `warmup/00_source.v` to sky130 cells with Yosys. |
 | `equiv_warmup.sh` | Proves that a warm-up netlist is equivalent to `warmup/00_source.v`. |
 | `extract_netlist.py` | Extracts a gate-level Verilog netlist from a sky130 GDS file with KLayout. |
@@ -44,9 +44,9 @@ tools/equiv_warmup.sh tools/build/warmup_synth.v
 tools/equiv_warmup.sh warmup/01_netlist.v
 ```
 
-`synth_warmup.sh` runs `fetch_pdk.sh`, which downloads the sky130 `hd`
-Liberty file (12.8 MB) and library GDS (4.2 MB) on the first run and checks
-their SHA-256. Yosys runs as `yowasp-yosys` (Yosys
+`synth_warmup.sh` runs `fetch_pdk.sh`. On the first run, it downloads the
+sky130 `hd` Liberty file (12.8 MB) and the library GDS (a 121 MB archive,
+from which it keeps the 4.2 MB GDS), and checks their SHA-256. Yosys runs as `yowasp-yosys` (Yosys
 compiled to WebAssembly). It can only open files under the current
 directory, so the scripts change to the repository root, and their file
 arguments must be inside the repository. Set `YOSYS=yosys` to use a native
@@ -73,7 +73,7 @@ each change to the extractor, and commit the result with the change. The
 output is deterministic, so the diff shows only real changes.
 
 The script first compares each cell in the GDS with the library cell of the
-same name, and stops if a difference could change the circuit. Then it
+same name, and stops if any cell differs. Then it
 prints a summary: instance and net counts, the cell check results, nets
 with no cell pins, driven nets with no load, and nets with loads but no
 driver.

@@ -4,6 +4,7 @@ channels:
 dependencies:
   - python=3.12
   - nodejs=20
+  - zstd  # fetch_pdk.sh unpacks the library GDS with it
   - pip
   - pip:
       - kaitaistruct==0.10
