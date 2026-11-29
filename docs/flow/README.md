@@ -24,6 +24,13 @@ warm-up file that the step produced.
 | [05 Place and route](05-place-and-route.md) | cells to positions and wires | `03_post_place_and_route.def` | OpenROAD | tech LEF, cell LEF |
 | [06 Stream out](06-stream-out.md) | DEF to GDS | `04_final.gds` | Magic or KLayout | cell GDS |
 
+Context, outside the warm-up flow:
+
+| Doc | Question it answers |
+|---|---|
+| [07 Tool landscape](07-tool-landscape.md) | Which formats do tools share, and how do Synopsys, Cadence, Vivado, Quartus and Yosys differ? |
+| [08 FPGA vs ASIC](08-fpga-vs-asic.md) | Where does the FPGA flow split from the ASIC flow? |
+
 ## What is checked, and what is inferred
 
 Checked by running tools on the warm-up files:
