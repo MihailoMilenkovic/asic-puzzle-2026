@@ -10,7 +10,8 @@ record layer. Each line has a comment that explains it.
 | `dump.py` | Prints the records of a `.gds` file with `gds.py`. |
 | `synth_warmup.sh` | Synthesises `warmup/00_source.v` to sky130 cells with Yosys. |
 | `equiv_warmup.sh` | Proves that a warm-up netlist is equivalent to `warmup/00_source.v`. |
-| `environment.yml` | Conda env with Python, Node.js, the Kaitai runtime and Yosys. |
+| `extract_netlist.py` | Extracts a gate-level Verilog netlist from a sky130 GDS file with KLayout. |
+| `environment.yml` | Conda env with Python, Node.js, the Kaitai runtime, Yosys and KLayout. |
 
 ## View in the browser
 
@@ -48,3 +49,21 @@ compiled to WebAssembly). It can only open files under the current
 directory, so the scripts change to the repository root, and their file
 arguments must be inside the repository. Set `YOSYS=yosys` to use a native
 Yosys instead.
+
+## Netlist extraction
+
+`docs/07-netlist-recovery.md` explains the method. In the conda env, from the
+repository root, after `synth_warmup.sh` has downloaded the Liberty file:
+
+```bash
+lib=tools/sky130_fd_sc_hd__tt_025C_1v80.lib
+# Warm-up: extract, compare with the DEF, and prove it equivalent to the source.
+python tools/extract_netlist.py warmup/04_final.gds $lib tools/build/warmup_extracted.v \
+    --def warmup/03_post_place_and_route.def
+tools/equiv_warmup.sh tools/build/warmup_extracted.v
+# Puzzle:
+python tools/extract_netlist.py puzzle.gds $lib tools/build/puzzle_extracted.v
+```
+
+The script prints a summary: instance and net counts, nets with no cell
+pins, driven nets with no load, and nets with loads but no driver.

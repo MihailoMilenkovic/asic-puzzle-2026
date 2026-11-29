@@ -31,8 +31,8 @@ method.
 
 | Step | Output | Done when | Status |
 |---|---|---|---|
-| 1 Extractor, tested on the warm-up | `tools/extract_netlist.py` | the extracted warm-up netlist is proven equivalent to `00_source.v` (`tools/equiv_warmup.sh`), and its nets are identical to the DEF `NETS` | |
-| 2 Puzzle netlist | `puzzle_netlist.v` | each net has one driver, and a simulation with the inputs of `example_inputs.vcd` gives its `O` and `success` at every time step | |
+| 1 Extractor, tested on the warm-up | `tools/extract_netlist.py` | the extracted warm-up netlist is proven equivalent to `00_source.v` (`tools/equiv_warmup.sh`), and its nets are identical to the DEF `NETS` | done: proven; 84 of 84 nets identical |
+| 2 Puzzle netlist | `puzzle_netlist.v` | no net has two drivers, each undriven net is explained, and a simulation with the inputs of `example_inputs.vcd` gives its `O` and `success` at every time step | |
 | 3 Structure | a doc with the block diagram | each region in `layout.png` is mapped to its cells and registers | |
 | 4 Solve | an input sequence | a simulation shows `success` = 1 | |
 | 5 Answer | the values on `O[7:0]` | from a simulation of the full design | |
@@ -45,5 +45,12 @@ together, and the tools support the analysis.
 | Decision | Choice | Why |
 |---|---|---|
 | Extractor | KLayout Python (`klayout` on pip), `LayoutToNetlist` | scriptable, hierarchical, and it keeps each cell as a subcircuit with its labelled pins. Magic needs the full PDK and extracts transistors that we do not need. |
+| Cell contents | trust the cell names; compare each cell with the library GDS before step 3 | a cell changed under its library name would change the logic, but nothing so far suggests one |
 | Validation of the extractor | equivalence proof + exact DEF net comparison on the warm-up | the proof checks the function; the DEF comparison checks the structure, for example clock buffers, which the proof cannot see |
 | Port directions | from the Liberty pin directions | the GDS does not record them |
+
+## Findings and deviations
+
+- Step 1: the puzzle has one undriven net, in the output generator region,
+  and the two `INTERNAL_*` cells are rectangles outside the die. See
+  [`../07-netlist-recovery.md`](../07-netlist-recovery.md).

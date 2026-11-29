@@ -81,6 +81,76 @@ name. Only a cell that does not match needs transistor-level analysis.
 Run the recovery flow on `warmup/04_final.gds`, and compare the result with
 `warmup/01_netlist.v`. When they match, run the same flow on `puzzle.gds`.
 
+## Our extractor: `tools/extract_netlist.py`
+
+The script uses KLayout's `LayoutToNetlist`. It extracts only the wiring
+between the cells:
+
+```
+ li1 --mcon-- met1 --via-- met2 --via2-- met3 --via3-- met4 --via4-- met5
+ 67/20  67/44  68/20 68/44  69/20  69/44  70/20  70/44  71/20  71/44  72/20
+
+ labels: <layer>/5, for example 67/5 for the pin labels inside the cells
+```
+
+1. **Connect.** Shapes on one layer that touch are one net, and a cut joins
+   the layer below to the layer above. A label names the net that it is on.
+2. **Keep the cells as black boxes.** KLayout extracts hierarchically, so
+   each standard cell becomes a subcircuit. A net inside a cell that is
+   connected from outside becomes a pin, with the name of its label (`A`,
+   `B`, `Y`, ...). The `VIA_*` cells are only wiring, so they are flattened.
+3. **Classify the nets.** Nets with `VPWR` or `VGND` pins are the supply.
+   The others are signals. Each signal net must have at most one driver;
+   two drivers is an error (a short).
+4. **Find the port directions.** The GDS does not record them. A port net
+   that a cell output drives is an output; the others are inputs. The
+   Liberty file says which cell pins are outputs.
+5. **Write Verilog.** Each net is named after its port label, or after the
+   pin that drives it (for example `u118_X`). Each instance has a comment
+   with its position, for the structure analysis later.
+
+### Results on the warm-up
+
+| Check | Result |
+|---|---|
+| Instances | 230, the same as the DEF `COMPONENTS` |
+| Signal nets | 84, the same as the DEF `NETS` |
+| Each net vs the DEF (instances matched by position) | 84 of 84 identical |
+| `tools/equiv_warmup.sh` on the extracted netlist | proven equivalent to `00_source.v` |
+
+The proof checks the function, and the DEF comparison checks the
+structure, for example the clock tree buffers, which do not change the
+function.
+
+### Results on the puzzle
+
+| | Count |
+|---|---:|
+| Instances | 1618, of which 676 tap and 204 decap cells |
+| Flip-flops | 92: 84 `dfrtp`, 4 `dfstp`, 4 `dfxtp` |
+| Signal nets | 724 |
+| Ports | `I`, `O[7:0]`, `clk`, `enable`, `rst_n`, `success` |
+
+Things that the extraction found:
+
+- **One net with loads but no driver.** It connects the `A1` inputs of an
+  `a31oi_2` at (172.96, 89.76) um and an `a311o_2` at (177.56, 89.76) um.
+  Its shapes cover only about 4 x 1.5 um, and no shape near it on any layer
+  drives it. It is inside the "output generator" region of `layout.png`.
+  In simulation it is `X`; step 2 shows if that matters.
+- **Six tie-cell outputs with no load.** A `conb_1` has a constant-1 and a
+  constant-0 output, and a design usually uses one of them. This is normal.
+- **Three nets with no cell pins,** in both files. Each is about 300-600
+  small met2 rectangles with nested bounding boxes around one centre: a
+  drawing, not wiring. The DEF of the warm-up does not have them.
+- **`INTERNAL_3` and `INTERNAL_7` are outside the die,** in one row at
+  y = -52.72 um (the die starts at y = 0). They are 36 rectangles on layer
+  200/0, in two widths, 1.38 um and 4.14 um (three times wider). They do not
+  touch the circuit.
+
+Not checked yet: that each cell's shapes are the same as in the library GDS.
+The plan ([plans/netlist-recovery.md](plans/netlist-recovery.md)) lists it.
+
 ## Research on hardware reverse engineering
 
 Papers on chip reverse engineering usually follow this pipeline:
