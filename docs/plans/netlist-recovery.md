@@ -32,7 +32,7 @@ method.
 | Step | Output | Done when | Status |
 |---|---|---|---|
 | 1 Extractor, tested on the warm-up | `tools/extract_netlist.py`, `netlists/warmup.v`, `netlists/puzzle.v` | the extracted warm-up netlist is proven equivalent to `00_source.v` (`tools/equiv_warmup.sh`), and its nets are identical to the DEF `NETS` | done: proven; 84 of 84 nets identical |
-| 2 Puzzle netlist checked | a simulation script; `netlists/puzzle.v` trusted | each net has one driver (or is an input port), and a simulation with the inputs of `example_inputs.vcd` gives its `O` and `success` at every time step | |
+| 2 Puzzle netlist checked | `tools/simulate.py`; `netlists/puzzle.v` trusted | each net has one driver (or is an input port), and a simulation with the inputs of `example_inputs.vcd` gives its `O` and `success` at every time step | done: all 626 values in 313 cycles match |
 | 3 Structure | a doc with the block diagram | each region in `layout.png` is mapped to its cells and registers | |
 | 4 Solve | an input sequence | a simulation shows `success` = 1 | |
 | 5 Answer | the values on `O[7:0]` | from a simulation of the full design | |
@@ -49,6 +49,7 @@ together, and the tools support the analysis.
 | Library version | the ciel build of open_pdks `8afc8346` (hd library at commit `892688b`) | the version that made the puzzle: every cell matches exactly. The ORFS and Google copies are older: 3 cells differ by small layout fixes |
 | Validation of the extractor | equivalence proof + exact DEF net comparison on the warm-up | the proof checks the function; the DEF comparison checks the structure, for example clock buffers, which the proof cannot see |
 | Port directions | from the Liberty pin directions | the GDS does not record them |
+| Simulator | Icarus Verilog with the official cell models from the same open_pdks build | the YoWASP Yosys has no `sim` command; the official models are independent of the Liberty file that the extractor uses |
 
 ## Findings and deviations
 
@@ -58,3 +59,8 @@ together, and the tools support the analysis.
   `conb_1`. With the library version that made the puzzle, all 69 puzzle
   cells and all 18 warm-up cells are identical to the library. The two `INTERNAL_*` cells are rectangles outside the die. See
   [`../07-netlist-recovery.md`](../07-netlist-recovery.md).
+- Step 2: the input is 121 bits, one per clock while `enable` is 1; the
+  output is ASCII text on `O`, one character per clock; both example inputs
+  get `TRY AGAIN` ([`../10-puzzle-interface.md`](../10-puzzle-interface.md)).
+  The recording exercises 83% of the nets. 20 `dfrtp` flip-flops never
+  change in it: a place to start step 3.

@@ -6,6 +6,8 @@ __pycache__/
 # Downloaded by fetch_pdk.sh.
 sky130_fd_sc_hd__tt_025C_1v80.lib
 sky130_fd_sc_hd.gds
+sky130_fd_sc_hd.v
+sky130_fd_sc_hd_primitives.v
 
 # Script outputs.
 build/

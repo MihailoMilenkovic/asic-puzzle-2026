@@ -5,6 +5,7 @@ dependencies:
   - python=3.12
   - nodejs=20
   - zstd  # fetch_pdk.sh unpacks the library GDS with it
+  - iverilog=13.0  # simulate.py
   - pip
   - pip:
       - kaitaistruct==0.10

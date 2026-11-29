@@ -8,12 +8,15 @@
 #   sky130_fd_sc_hd__tt_025C_1v80.lib  timing and function of each cell,
 #       typical corner (25 C, 1.8 V), from a pinned commit of
 #       OpenROAD-flow-scripts.
-#   sky130_fd_sc_hd.gds  the layout of every cell, from the ciel build of
-#       open_pdks 8afc8346 (2025-07-14). That build pins the hd library at
-#       commit 892688b of fossi-foundation/skywater-pdk-libs-sky130_fd_sc_hd,
-#       the version that made puzzle.gds and warmup/04_final.gds: every cell
-#       in both files is identical to it. The release is one 121 MB archive;
-#       only the GDS file is kept.
+#   sky130_fd_sc_hd.gds  the layout of every cell,
+#   sky130_fd_sc_hd.v    the Verilog simulation model of every cell, and
+#   sky130_fd_sc_hd_primitives.v  the primitives that those models use:
+#       from the ciel build of open_pdks 8afc8346 (2025-07-14). That build
+#       pins the hd library at commit 892688b of
+#       fossi-foundation/skywater-pdk-libs-sky130_fd_sc_hd, the version that
+#       made puzzle.gds and warmup/04_final.gds: every cell in both files is
+#       identical to it. The release is one 121 MB archive; only these three
+#       files are kept.
 set -euo pipefail
 
 here="$(cd "$(dirname "$0")" && pwd)"
@@ -38,16 +41,32 @@ if ! is_pinned "$lib" "$lib_sha256"; then
 fi
 check "$lib" "$lib_sha256"
 
-gds="$here/sky130_fd_sc_hd.gds"
-gds_sha256="c0cce10fedffd4f5b3eb4c95bbefd2b035c33bfb9264d35c8495743b3b852911"
-if ! is_pinned "$gds" "$gds_sha256"; then
+# Files from the ciel archive: <file in tools/> <path in the archive> <sha256>
+from_ciel=(
+    sky130_fd_sc_hd.gds gds/sky130_fd_sc_hd.gds
+    c0cce10fedffd4f5b3eb4c95bbefd2b035c33bfb9264d35c8495743b3b852911
+    sky130_fd_sc_hd.v verilog/sky130_fd_sc_hd.v
+    12d5d6448ccf265c544d88402d5c10ab6de9bee8b8cde48eee1f31ea8c3c3e45
+    sky130_fd_sc_hd_primitives.v verilog/primitives.v
+    7d4b1441d06b0f2b9662befa675a0484d77149e04eb42a5f1fa2d4cfded7b2ce
+)
+missing=0
+for ((i = 0; i < ${#from_ciel[@]}; i += 3)); do
+    is_pinned "$here/${from_ciel[i]}" "${from_ciel[i + 2]}" || missing=1
+done
+if ((missing)); then
     archive="$here/build/sky130_fd_sc_hd.tar.zst"
     mkdir -p "$here/build"
     curl -fsSL -o "$archive.part" "$ciel"
     mv "$archive.part" "$archive"
     check "$archive" "17047505cfff30841bf53960b8cbf9e7c79b2a3bbb2ebec0bb254eb441e4ce1e"
-    zstd -dc "$archive" | tar -xO sky130A/libs.ref/sky130_fd_sc_hd/gds/sky130_fd_sc_hd.gds > "$gds.part"
-    mv "$gds.part" "$gds"
+    for ((i = 0; i < ${#from_ciel[@]}; i += 3)); do
+        zstd -dc "$archive" | tar -xO "sky130A/libs.ref/sky130_fd_sc_hd/${from_ciel[i + 1]}" \
+            > "$here/${from_ciel[i]}.part"
+        mv "$here/${from_ciel[i]}.part" "$here/${from_ciel[i]}"
+    done
     rm "$archive"
 fi
-check "$gds" "$gds_sha256"
+for ((i = 0; i < ${#from_ciel[@]}; i += 3)); do
+    check "$here/${from_ciel[i]}" "${from_ciel[i + 2]}"
+done
