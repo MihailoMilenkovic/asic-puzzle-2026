@@ -12,6 +12,7 @@ record layer. Each line has a comment that explains it.
 | `synth_warmup.sh` | Synthesises `warmup/00_source.v` to sky130 cells with Yosys. |
 | `equiv_warmup.sh` | Proves that a warm-up netlist is equivalent to `warmup/00_source.v`. |
 | `extract_netlist.py` | Extracts a gate-level Verilog netlist from a sky130 GDS file with KLayout. |
+| `clues.py` | Recomputes the decoded clues of `docs/puzzle-clues.md` from the puzzle files. |
 | `simulate.py` | Replays the inputs of a VCD file into a netlist with Icarus Verilog, and compares its outputs with the file. |
 | `environment.yml` | Conda env with Python, Node.js, the Kaitai runtime, Yosys, KLayout and Icarus Verilog. |
 

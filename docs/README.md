@@ -34,6 +34,11 @@ it: PDK inputs, RTL, synthesis, netlists, place and route, and stream out.
 Read it after 05 and before 07: 07 runs the last steps of that flow
 backwards.
 
+## Puzzle clues
+
+- [Puzzle clues](puzzle-clues.md): every hint found in the files, how it was
+  decoded, and what we think it means.
+
 ## Plans
 
 - [Netlist recovery](plans/netlist-recovery.md): the steps from `puzzle.gds` to
