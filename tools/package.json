@@ -1,0 +1,12 @@
+{
+  "name": "gds-kaitai-tools",
+  "private": true,
+  "description": "Compiles gds.ksy to a Python parser.",
+  "scripts": {
+    "compile": "node compile.js gds.ksy ."
+  },
+  "dependencies": {
+    "js-yaml": "4.3.2",
+    "kaitai-struct-compiler": "0.10.0"
+  }
+}

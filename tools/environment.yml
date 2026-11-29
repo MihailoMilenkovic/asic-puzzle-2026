@@ -1,0 +1,9 @@
+name: kaitai-gds
+channels:
+  - conda-forge
+dependencies:
+  - python=3.12
+  - nodejs=20
+  - pip
+  - pip:
+      - kaitaistruct==0.10
