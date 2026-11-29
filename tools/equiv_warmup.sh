@@ -3,7 +3,9 @@
 # to warmup/00_source.v, with Yosys.
 #
 # Usage: tools/equiv_warmup.sh <netlist.v>
-#   Exits 0 and prints "Equivalence successfully proven!" on success.
+#   Exits 0 and prints "Induction step proven: SUCCESS!" on success.
+#   On failure, exits 1, and the log has the input sequence that makes the
+#   two designs differ.
 #   Run tools/synth_warmup.sh first: it downloads the Liberty file.
 #   Set YOSYS to use another Yosys binary. The default Yosys (yowasp-yosys)
 #   can only open files under the current directory, so the script runs from
@@ -23,17 +25,17 @@ cd "$repo"
 log="$here/build/equiv_$(basename "$netlist" .v).log"
 mkdir -p "$here/build"
 
-# Both sides are flattened and their multi-bit nets split into single bits,
-# so that register and net names match whatever naming style the netlist
-# uses. async2sync models the asynchronous reset as a synchronous one, which
-# the equivalence passes support.
+# docs/flow/03-synthesis.md explains each step.
 #
 # Tap and decap cells have no logic and no Liberty function, so they are
-# deleted from the netlist before the check.
+# deleted from the netlist. async2sync models the asynchronous reset as a
+# synchronous one, which the SAT solver supports. The miter compares the
+# outputs of the two designs, and sat proves by induction that they never
+# differ, starting with all flip-flops at 0 (the state after reset).
+status=0
 "$yosys" -q -l "$log" -p "
     read_verilog $repo/warmup/00_source.v
     prep -top adder_demo -flatten
-    splitnets
     async2sync
     rename adder_demo gold
     design -stash gold
@@ -42,18 +44,15 @@ mkdir -p "$here/build"
     read_verilog $netlist
     delete adder_demo/t:sky130_fd_sc_hd__tapvpwrvgnd_1 adder_demo/t:sky130_fd_sc_hd__decap_3
     prep -top adder_demo -flatten
-    splitnets
     async2sync
     rename adder_demo gate
     design -stash gate
 
     design -copy-from gold -as gold gold
     design -copy-from gate -as gate gate
-    equiv_make gold gate equiv
-    hierarchy -top equiv
-    equiv_simple -seq 5
-    equiv_induct -seq 5
-    equiv_status -assert
-"
-# shellcheck disable=SC2016  # "$equiv" is a literal Yosys cell type.
-grep -E 'Found [0-9]+ \$equiv|Of those|successfully' "$log"
+    miter -equiv -flatten -make_outputs gold gate miter
+    hierarchy -top miter
+    sat -verify -tempinduct -prove trigger 0 -set-init-zero -seq 1 -maxsteps 20 miter
+" || status=$?
+grep -E 'Induction step proven|model found' "$log" || true
+exit "$status"

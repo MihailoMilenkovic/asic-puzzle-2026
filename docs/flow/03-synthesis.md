@@ -160,25 +160,141 @@ netlists line by line.
 
 ## The equivalence check
 
-`tools/equiv_warmup.sh` proves with Yosys that a netlist computes the same
-function as `00_source.v`, for every input sequence:
+`tools/equiv_warmup.sh` proves with Yosys that a netlist does the same thing
+as `00_source.v`.
 
-1. Read the source as the **gold** design, and the netlist (with the
-   Liberty cell functions) as the **gate** design.
-2. Flatten both, and split multi-bit nets into bits, so that register names
-   match (`a_reg` in the source, `\a_reg[0]` in `01`).
-3. `equiv_make` pairs signals with the same name. `equiv_simple` and
-   `equiv_induct` prove each pair equal, using induction over clock cycles.
+### What "equivalent" means here
+
+The design has state (16 flip-flops), so "the same function" means:
+
+> Start both designs in the reset state. Then, for **every** sequence of
+> inputs, of any length, the output `S` of the two designs is the same in
+> every clock cycle.
+
+You cannot check this with simulation. Each cycle has 16 possible input
+combinations (`A`, `B`, `en`, `rst_n`), so 10 cycles already have 16^10,
+about 10^12, sequences, and there is no limit on the length. The check must
+be a **proof**.
+
+### Step 1: prepare the two designs
+
+| | Gold design | Gate design |
+|---|---|---|
+| Source | `00_source.v` | the netlist, for example `01_netlist.v` |
+| Cell functions | none needed | from the Liberty file, for example `function : "(!A) \| (!B)"` |
+| Deleted | | tap and decap cells: they have no logic and no Liberty function |
+
+Both designs are then **flattened** into one module each, and `async2sync`
+changes the asynchronous reset into a synchronous one. The proof engine
+works in whole clock cycles, so it cannot model a reset between two edges.
+
+### Step 2: build a miter
+
+A **miter** joins the two designs into one circuit. The same inputs go to
+both, and an XOR compares their outputs:
+
+```
+           +--> [ gold ] --S_gold--+
+ A, B,     |                       +--[XOR]--> trigger
+ en, rst_n +--> [ gate ] --S_gate--+
+```
+
+`trigger` is 1 only in a cycle where the two outputs differ. So:
+
+> The designs are equivalent if and only if `trigger` can **never** be 1.
+
+### Step 3: ask a SAT solver
+
+A **SAT solver** takes a logic formula and finds input values that make it
+true, or proves that no such values exist. A circuit is a logic formula, so
+the solver can answer questions such as "is there an input that makes
+`trigger` = 1?".
+
+For more than one clock cycle, Yosys **unrolls** the miter: it makes one
+copy of the logic for each cycle, and connects the flip-flop outputs of
+cycle t to the flip-flop inputs of cycle t+1.
+
+```
+ state 0 --> [ logic, cycle 1 ] --> state 1 --> [ logic, cycle 2 ] --> state 2 --> ...
+                 ^      |                           ^      |
+              inputs  trigger                    inputs  trigger
+```
+
+### Step 4: prove it by induction
+
+The solver cannot unroll an infinite number of cycles. So the proof uses
+**induction**, as in mathematics:
+
+1. **Base case.** Start in the reset state (all flip-flops at 0). For every
+   input sequence of k cycles, `trigger` stays 0.
+2. **Step case.** Start in **any** state, reachable or not. If `trigger` is
+   0 for k cycles in a row, it is also 0 in cycle k+1.
+
+If both are true, `trigger` is 0 for ever: the base case covers the first k
+cycles, and the step case extends the result one cycle at a time.
+
+The step case is the hard part, because the solver can start in states that
+the real design never reaches. For example, gold holds `a_reg = 1,
+b_reg = 0`, and gate holds `a_reg = 0, b_reg = 1`. Both sums are 1, so `S`
+is the same, and `trigger` is 0. The registers are different, but `S` does
+not show it. Among the start states like this, some make `S` differ only
+some cycles later. With k = 1, the solver finds such a state, so the step
+case fails.
+
+Yosys then tries k = 2, 3, ... (the log shows "Induction step failed.
+Incrementing induction length."). Each larger k adds the condition "the
+outputs were equal for k cycles", which removes more of the bad start
+states. For the warm-up, no bad start state is left at k = 9, and the step
+case succeeds.
+
+### Results
 
 | Netlist | Result |
 |---|---|
-| `tools/build/warmup_synth.v` | 17 of 17 points proven |
-| `warmup/01_netlist.v` | 26 of 26 points proven |
-| `01` with one `nand2` changed to `and2` | fails: 26 points unproven |
+| `tools/build/warmup_synth.v` | proven |
+| `warmup/01_netlist.v` | proven |
+| `01` with one `nand2` changed to `and2` | **fails**, with a counterexample |
 
-The last row shows that the check is real: it fails on a broken netlist.
+When the proof fails, the solver gives the input sequence that breaks it.
+For the broken netlist, it found:
 
-Limits: the check models the asynchronous reset as a synchronous one
-(`async2sync`), and it ignores tap and decap cells, which have no logic.
+| Cycle | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | then |
+|---|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|---|
+| `A` | 1 | 1 | 1 | 1 | 1 | 0 | 0 | 0 | |
+| `B` | 1 | 1 | 1 | 1 | 1 | 0 | 0 | 0 | |
+| `en` | 1 | 1 | 1 | 1 | 1 | 1 | 1 | 1 | |
+| `trigger` | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | **1** |
+
+Both registers then hold `11111000` = 248, and 248 + 248 = 496. The source
+gives `S = 1`. In the broken netlist, the changed gate is in the adder, so
+its sum is wrong, and `S = 0`. The solver found this input sequence by
+itself. So the check is real: it fails on a broken netlist, and it shows
+why.
+
+### What the proof does not cover
+
+- **The start state.** The proof starts with all flip-flops at 0, which is
+  the state after reset. A real chip powers up in a random state, and
+  neither design is defined before the reset.
+- **The asynchronous reset** is modelled as synchronous (`async2sync`).
+- **The cells themselves.** The proof trusts each cell's Liberty
+  `function`. It does not check that the transistors in the layout
+  compute that function. That is the job of LVS (layout versus schematic).
+- **Timing.** The proof is about logic only. Static timing analysis checks
+  that the signals arrive before the next clock edge.
+
+### How large designs are checked
+
+A miter of a full chip is too large for one proof. Commercial tools
+(Synopsys Formality, Cadence Conformal) first match **key points**: the
+flip-flops of the two designs, by name and by structure. Then they check
+only the combinational logic between matched flip-flops, which is many
+small problems.
+
+Yosys can do this too, with `equiv_make`, `equiv_simple` and
+`equiv_induct`. We do not use it here, because `equiv_induct` proves only
+that the designs stay together once they agree. It does not check the base
+case. The warm-up is small, so the full miter proof is fast (under one
+second).
 
 Next: [04 Netlists](04-netlists.md).
